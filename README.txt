@@ -1,4 +1,4 @@
-IIH Presales Hub v4.3.0: improvements from colleague feedback
+IIH Presales Hub v4.3.1: account owner drop-down and owner summary by lead
 (contains everything since v4.0.0)
 
 1. DATABASE RULES
@@ -8,7 +8,7 @@ IIH Presales Hub v4.3.0: improvements from colleague feedback
 2. UPLOAD to the repository ROOT, keeping the folders (contents of UPLOAD_TO_GITHUB):
      index.html, js/app.js, js/boot.js, js/leads.js, js/leadership.js, js/engage.js,
      js/engage-reg.js, js/guide.js, assets/guide/hub-walkthrough.mp4
-   Commit, wait a minute, press Ctrl+Shift+R. The access tooltip shows v4.3.0.
+   Commit, wait a minute, press Ctrl+Shift+R. The access tooltip shows v4.3.1.
 
 What changed
 - Product finder: each suggested product lists the ticked signals that led to it.
@@ -20,3 +20,10 @@ What changed
   separate actions, each with its own owner and date. The nearest open one is then shown
   as the lead's next step everywhere.
 - Leads follow-ups: "Unassigned" filter, and grouping into Overdue / Today / Rest of the week.
+
+New in v4.3.1
+- Lead page: "Account owner (IIH)" is a drop-down of the people with access to the portal
+  (pending sign-ups excluded). An owner typed in earlier is kept and marked "(not a portal user)"
+  until you pick someone from the list.
+- Leadership > By owner: each owner row lists their leads (stage and value, overdue marked).
+  Pipeline shows "Not set" instead of 0 SAR, and "+N not set" when only some leads have a value.

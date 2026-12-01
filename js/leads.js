@@ -144,7 +144,7 @@ function lOverview(l,ed){return `<div class="grid g2"><div class="card"><h3 clas
   <div class="grid g2" style="gap:12px">${fld(l,'sector',L('Industry','المجال'),ed,'text',L('Government, banking…','حكومي، مصرفي…'))}${fld(l,'city',L('City','المدينة'),ed)}</div>
   <div class="grid g2" style="gap:12px">${fld(l,'website',L('Website','الموقع الإلكتروني'),ed)}${fld(l,'source',L('Lead source','مصدر الفرصة'),ed,'text',L('Referral, event, tender…','ترشيح، فعالية، منافسة…'))}</div></div>
   <div class="card"><h3 class="h3s">${L('Progress','التقدم')}</h3>
-  <div class="grid g2" style="gap:12px">${fld(l,'owner',L('Account owner (IIH)','المسؤول عن الحساب (IIH)'),ed)}<div class="field"><label>${L('Deal value (SAR)','قيمة الصفقة (ر.س)')}</label>${ed?`<input class="txt" type="number" min="0" step="1000" value="${leadVal(l)||''}" placeholder="0" oninput="leadDraft.valueNum=this.value===''?'':+this.value">`:`<div class="ro">${leadVal(l)?sar(leadVal(l)):'—'}</div>`}</div></div>
+  <div class="grid g2" style="gap:12px">${ownerField(l,ed)}<div class="field"><label>${L('Deal value (SAR)','قيمة الصفقة (ر.س)')}</label>${ed?`<input class="txt" type="number" min="0" step="1000" value="${leadVal(l)||''}" placeholder="0" oninput="leadDraft.valueNum=this.value===''?'':+this.value">`:`<div class="ro">${leadVal(l)?sar(leadVal(l)):'—'}</div>`}</div></div>
   <div class="grid g2" style="gap:12px">${fld(l,'closeDate',L('Expected close date','تاريخ الإغلاق المتوقع'),ed,'date')}<div class="field"><label>${L('Win probability (%)','احتمالية الفوز (%)')}</label>${ed&&!['won','lost'].includes(l.stage)?`<input class="txt" type="number" min="0" max="100" value="${leadProb(l)}" oninput="leadDraft.prob=this.value===''?'':Math.max(0,Math.min(100,+this.value))"><small class="muted">${L('Stage default','الافتراضي للمرحلة')}: ${STAGE_PROB[l.stage]}%</small>`:`<div class="ro">${leadProb(l)}%</div>`}</div></div>
   ${leadNextPanel(l,ed)}${fld(l,'nextStep',L('Next step','الخطوة التالية'),ed)}${fld(l,'nextDate',L('Next step date','تاريخ الخطوة التالية'),ed,'date')}${fld(l,'notes',L('Notes','ملاحظات'),ed,'area')}</div></div>${saveBar(ed,isNew()?L('Create lead','إنشاء الفرصة'):'')}`}
 
@@ -359,3 +359,17 @@ function nextToTracker(id){const l=LEADS.find(x=>x.id===id),src=(typeof leadDraf
       if(findDup(id,t)){dup++;continue}try{await actionCreate({engagementId:id,title:t,ownerName:$('#ns_o'+i).value.trim(),team:'presales',due:$('#ns_d'+i).value,priority:$('#ns_p'+i).value,source:'internal',origin:'lead',description:L('Moved from the lead\'s Next step','نُقل من الخطوة التالية للفرصة')});n++}catch(e){toast(isDenied(e)?L('Not allowed.','غير مسموح.'):e.message);return}}
     if($('#ns_clear').checked&&n){const c=JSON.parse(JSON.stringify(l));c.nextStep='';c.nextDate='';if(typeof leadDraft!=='undefined'&&leadDraft&&leadDraft.id===id){leadDraft.nextStep='';leadDraft.nextDate=''}await saveLead(c)}
     closeModal();toast(`${n} ${L('action(s) created','إجراء أُنشئ')}${dup?` · ${dup} ${L('already in the tracker','موجودة في المتتبع')}`:''}`);render()}}
+
+/* Account owner: chosen from the people who have access to the portal */
+let LEAD_PEOPLE=null;
+function portalPeople(){if(typeof PEOPLE!=='undefined'&&PEOPLE.length)return PEOPLE;
+  if(LEAD_PEOPLE===null){LEAD_PEOPLE=[];DB.collection('users').get().then(q=>{LEAD_PEOPLE=q.docs.map(d=>({uid:d.id,name:d.data().name||d.data().email,email:d.data().email,role:d.data().role})).filter(p=>p.role&&p.role!=='pending');render()}).catch(()=>{})}
+  return LEAD_PEOPLE}
+function ownerField(l,ed){const cur=(l.owner||'').trim();
+  if(!ed)return `<div class="field"><label>${L('Account owner (IIH)','المسؤول عن الحساب (IIH)')}</label><div class="ro">${esc(cur||'—')}</div></div>`;
+  const ppl=portalPeople().slice().sort((a,b)=>String(a.name).localeCompare(String(b.name))),known=ppl.some(p=>p.name===cur);
+  return `<div class="field"><label>${L('Account owner (IIH)','المسؤول عن الحساب (IIH)')}</label><select class="txt" onchange="const o=this.selectedOptions[0];leadDraft.owner=this.value;leadDraft.ownerUid=o.dataset.uid||'';">
+   <option value="" ${cur?'':'selected'}>${L('— Unassigned —','— غير مسند —')}</option>
+   ${cur&&!known?`<option value="${esc(cur)}" selected>${esc(cur)} ${L('(not a portal user)','(ليس مستخدماً في البوابة)')}</option>`:''}
+   ${ppl.map(p=>`<option value="${esc(p.name)}" data-uid="${esc(p.uid)}" ${p.name===cur?'selected':''}>${esc(p.name)}${p.role?' · '+L(...(ROLES[p.role]||[p.role,p.role])):''}</option>`).join('')}</select>
+   ${!ppl.length?`<small class="muted">${L('Loading the people with access…','جارٍ تحميل الأشخاص ذوي الوصول…')}</small>`:''}</div>`}
