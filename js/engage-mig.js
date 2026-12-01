@@ -57,16 +57,20 @@ async function migRun(){const S=window._mig;if(!S.bk||!S.dry)return toast(L('Dow
 /* re-read what was written and compare it with the source — counts, dates, texts, and the lead itself */
 async function migValidate(batch,plan){const rows=[];let bad=0;const snap=window._migSnap?JSON.parse(window._migSnap):null;
   const es=(await DB.collection('engagements').where('migrationBatch','==',batch).get()).docs;
-  for(const d of es){const e=JSON.parse(d.data().json||'{}'),id=d.id,chk=[];let l=null;
+  for(const d of es){const e=JSON.parse(d.data().json||'{}'),id=d.id,chk=[],info=[];let l=null;
     if(e.leadId){const ld=await DB.collection('leads').doc(e.leadId).get().catch(()=>null);l=ld&&ld.exists?JSON.parse(ld.data().json||'{}'):null}
     const acc=await DB.collection('accounts').doc(d.data().accountId).get();chk.push([L('account exists','الحساب موجود'),acc.exists]);
     if(l){const src=(l.activities||[]),keep=src.filter(a=>!isStageNote(a)),notes=src.filter(isStageNote),ea=(e.activities||[]).filter(a=>a.source&&a.source.lead);
-      chk.push([L('activity count','عدد الأنشطة'),ea.length===keep.length]);chk.push([L('activity dates identical','تطابق تواريخ الأنشطة'),JSON.stringify(ea.map(a=>a.d))===JSON.stringify(keep.map(a=>a.d||''))]);chk.push([L('activity texts identical','تطابق نصوص الأنشطة'),ea.every((a,i)=>a.summary===(keep[i].text||''))]);
-      chk.push([L('stage history kept','حفظ سجل المراحل'),JSON.stringify((e.legacyStageNotes||[]).map(n=>[n.d,n.text]))===JSON.stringify(notes.map(a=>[a.d||'',a.text||'']))]);
+      /* every copied record must still match the lead, in the same order; records added to the lead later are allowed and reported */
+      const inOrder=(copied,src)=>{let j=0;for(const x of src){if(j<copied.length&&x===copied[j])j++}return j===copied.length};
+      const srcA=keep.map(a=>(a.d||'')+'|'+(a.text||'')),cpA=ea.map(a=>(a.d||'')+'|'+(a.summary||'')),srcN=notes.map(a=>(a.d||'')+'|'+(a.text||'')),cpN=(e.legacyStageNotes||[]).map(n=>(n.d||'')+'|'+(n.text||''));
+      chk.push([L('activities: dates and texts identical, same order','الأنشطة: تطابق التواريخ والنصوص وبالترتيب نفسه'),inOrder(cpA,srcA)]);
+      chk.push([L('stage history kept: dates and texts identical, same order','حفظ سجل المراحل: تطابق التواريخ والنصوص وبالترتيب نفسه'),inOrder(cpN,srcN)]);
+      const addA=srcA.length-cpA.length,addN=srcN.length-cpN.length;if(addA>0||addN>0)info.push(`${addN>0?addN+' '+L('stage change(s)','تغيير مرحلة'):''}${addN>0&&addA>0?', ':''}${addA>0?addA+' '+L('activit(ies)','نشاط'):''} ${L('added to the lead after the migration — kept and shown','أُضيفت إلى الفرصة بعد الترحيل — محفوظة ومعروضة')}`);
       chk.push([L('contacts kept','حفظ جهات الاتصال'),acc.exists&&(JSON.parse(acc.data().json||'{}').stakeholders||[]).filter(s=>s.source&&s.source.lead===e.leadId).length===(l.contacts||[]).length]);
       chk.push([L('creation date kept','حفظ تاريخ الإنشاء'),(e.createdAt||'')===(l.createdAt||'')]);
       const before=snap&&snap.find(x=>x.id===l.id);if(before)chk.push([L('lead unchanged','الفرصة لم تتغير'),JSON.stringify(before)===JSON.stringify({...l,id:l.id})||JSON.stringify((({id,...r})=>r)(before))===JSON.stringify((({id,...r})=>r)(l))])}
-    const f=chk.filter(c=>!c[1]);bad+=f.length;rows.push(`<tr><td>${esc(e.name||id)}<div class="muted">${esc(id)}</div></td><td>${f.length?'⚠ '+f.map(c=>esc(c[0])).join(', '):'✓ '+chk.length+' '+L('checks passed','فحص ناجح')}</td></tr>`)}
+    const f=chk.filter(c=>!c[1]);bad+=f.length;rows.push(`<tr><td>${esc(e.name||id)}<div class="muted">${esc(id)}</div></td><td>${f.length?'⚠ '+f.map(c=>esc(c[0])).join(', '):'✓ '+chk.length+' '+L('checks passed','فحص ناجح')}${info.length?`<div class="small muted">ℹ ${info.map(esc).join(' · ')}</div>`:''}</td></tr>`)}
   const h=`<b>${L('Validation of batch','التحقق من الدفعة')} ${esc(batch)}:</b> ${bad?`<span class="late">⚠ ${bad} ${L('check(s) failed — use the backup file and undo the batch','فحص فشل — استخدم النسخة الاحتياطية وتراجع عن الدفعة')}</span>`:`✅ ${L('all records match their source','كل السجلات تطابق مصدرها')}`}<table class="users">${rows.join('')}</table>`;
   const o=document.getElementById('migVal')||document.getElementById('migOut');if(o)o.innerHTML=h;window._mig.out=(window._mig.out||'').replace(/<div id="migVal">[\s\S]*$/,'')+`<div id="migVal">${h}</div>`;return bad}
 async function migRollback(b){const es=Object.values(ENG).filter(e=>e.migrationBatch===b),as=Object.values(ACC).filter(a=>a.migrationBatch===b);

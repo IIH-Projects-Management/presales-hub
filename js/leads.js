@@ -42,7 +42,7 @@ function saveLead(l){
   writeQ=writeQ.then(async()=>{let error=null;try{await DB.collection('leads').doc(l.id).set({org:l.org||'',stage:l.stage||'new',owner:l.owner||'',json:JSON.stringify(body),updatedAt:l.updatedAt,updatedBy:ME.id})}catch(e){error=e}
     if(error){if(isDenied(error)){dbWritable=false;toast(L('You have read-only access to leads.','لديك صلاحية قراءة فقط للفرص.'))}else toast(L('Could not save — please try again.','تعذّر الحفظ، حاول مرة أخرى.'));render();throw error}
     if(typeof syncEngFromLead==='function')await syncEngFromLead(l)});
-  return writeQ.catch(()=>{});
+  return writeQ.then(()=>true).catch(()=>false);
 }
 const lc=l=>{const e=typeof ENG!=='undefined'&&ENG[l.id],a=e&&typeof ACC!=='undefined'&&ACC[e.accountId];return a?(a.stakeholders||[]).map(c=>({...c,position:c.role||c.position||''})):e?(e.contacts||l.contacts||[]):(l.contacts||[])};
 function newId(){return 'L'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
@@ -310,7 +310,7 @@ function lPrep(l){
     ${p.notYet?`<div class="note-warn">⚠ ${esc(PT(p,'notYet'))}</div>`:''}
     <div class="label">${L('30-second pitch','العرض المختصر')}</div><div class="pitch" style="font-size:16px">${esc(PT(p,'pitch'))}</div>
     <div class="grid g2" style="gap:16px">
-     <div><div class="label">${L('Discovery questions','أسئلة الاستكشاف')} ${prepSel(l,p.id).length?`<span class="pill green">${prepSel(l,p.id).length} ${L('selected · saved','محددة · محفوظة')}</span>`:`<span class="small muted">${L('tick the ones to ask — saved on this lead','حدّد ما ستسأله — يُحفظ على هذه الفرصة')}</span>`}</div>${p.pains.length?p.pains.map(x=>`<label class="q"><input type="checkbox" ${prepSel(l,p.id).includes(x.q)?'checked':''} ${canEditLeads()?'':'disabled'} onchange="prepToggle('${p.id}',${esc(JSON.stringify(x.q))},this.checked)"><div><b>${esc(x.q)}</b><small>${L('Uncovers','يكشف')}: ${esc(x.p)}</small></div></label>`).join(''):`<div class="small muted">—</div>`}</div>
+     <div><div class="label">${L('Discovery questions','أسئلة الاستكشاف')} <span id="prepSt" class="${prepStCls()}" style="text-transform:none;letter-spacing:0">${prepStTxt()}</span> ${prepSel(l,p.id).length?`<span class="pill green">${prepSel(l,p.id).length} ${L('selected · saved','محددة · محفوظة')}</span>`:`<span class="small muted">${L('tick the ones to ask — saved on this lead','حدّد ما ستسأله — يُحفظ على هذه الفرصة')}</span>`}</div>${p.pains.length?p.pains.map(x=>`<label class="q"><input type="checkbox" ${prepSel(l,p.id).includes(x.q)?'checked':''} ${canEditLeads()?'':'disabled'} onchange="prepToggle('${p.id}',${esc(JSON.stringify(x.q))},this.checked)"><div><b>${esc(x.q)}</b><small>${L('Uncovers','يكشف')}: ${esc(x.p)}</small></div></label>`).join(''):`<div class="small muted">—</div>`}</div>
      <div><div class="label">${L('Benefits to lead with','الفوائد التي تبدأ بها')}</div>${p.features.slice(0,5).map(f=>`<div class="ben"><b>${esc(f.b)}</b><div class="small muted">${esc(f.f)}</div></div>`).join('')}
       ${p.obj.length?`<div class="label">${L('Objections to expect','اعتراضات متوقعة')}</div>${p.obj.slice(0,4).map(o=>`<div class="ben"><b>${esc(o.o)}</b><div class="small">${esc(o.r)}</div></div>`).join('')}`:''}</div></div>
     ${p.demoScript.length?`<div class="label">${L('Demo click-path','سيناريو العرض')}</div><ol class="small" style="margin:4px 0;padding-inline-start:20px">${p.demoScript.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`:''}
@@ -328,7 +328,7 @@ function leadEngPanel(l,tab){const e=ENG[l.id],a=(typeof ACC!=='undefined'&&e&&A
   const hd=`<div class="note-info">${L('Contacts and activities for this client are kept in its client account, so the project manager and sales see the same record.','تُحفظ جهات الاتصال والأنشطة لهذا العميل في حساب العميل، ليرى مدير المشروع والمبيعات السجل نفسه.')} <a href="javascript:go('eng','${a?'acct':'eng'}','${a?a.id+'~people':l.id+'~activities'}')">${L('Open the client account →','افتح حساب العميل ←')}</a></div>`;
   const cs=a?(a.stakeholders||[]):(e.contacts||[]);
   if(tab==='contacts')return hd+(cs.length?`<div class="grid g2">${cs.map(c=>`<div class="card contact"><b>${esc(c.name)}</b>${c.primary?' ★':''}<div class="small muted">${esc(c.role||c.position||'')}</div><div class="small">${c.email?'✉ '+esc(c.email)+' ':''}${c.mobile?'📱 <span dir="ltr">'+esc(c.mobile)+'</span>':''}</div></div>`).join('')}</div>`:`<div class="empty">—</div>`);
-  const sales=(e.legacyStageNotes&&e.legacyStageNotes.length)?e.legacyStageNotes.map(n=>({d:n.d,text:n.text})):(l.activities||[]).filter(a=>/^(Stage changed|تغيّرت المرحلة)/.test(a.text||''));
+  const sales=salesStageHistory(l,e);
   const es=e.accountId?accEngs(e.accountId):[e];
   return hd+es.flatMap(x=>engActs(x).map(a=>({...a,en:es.length>1?x.name:''}))).sort((x,y)=>String(y.d).localeCompare(String(x.d))).map(a=>`<div class="fu-row"><span class="small muted" style="min-width:82px">${esc(a.d)}</span><b>${esc(a.title)}</b><span class="small muted">${a.status==='planned'?L('planned','مخطط'):lbl(EACT,a.type)}${a.en?' · '+esc(a.en):''}</span></div>`).join('')+(sales.length?`<details class="small" style="margin-top:12px"><summary>${L('Sales stage history','سجل مراحل البيع')} (${sales.length})</summary>${sales.map(a=>`<div>${esc(a.d)} — ${esc(a.text)}</div>`).join('')}</details>`:'');}
 /* Scope & Vision → requirements register (only the items the team ticks as confirmed) */
@@ -387,8 +387,18 @@ function ownerCanon(l){const raw=(l.owner||'').trim();if(!raw)return '';const pp
 
 /* Meeting prep: the questions ticked are saved on the lead, so preparation can be finished later */
 const prepSel=(l,pid)=>((l.prep||{}).questions||{})[pid]||[];
-let prepTimer=null;
+let prepPending=0,prepState='',prepFor='';
+window.addEventListener('beforeunload',e=>{if(prepPending){e.preventDefault();e.returnValue=''}});
+function prepStatus(){const el=document.getElementById('prepSt');if(!el)return;el.className=prepStCls();el.textContent=prepStTxt()}
+const prepStCls=()=>'small '+(prepState==='err'?'late':prepState==='ok'?'':'muted');
+const prepStTxt=()=>prepFor!==(leadDraft&&leadDraft.id)?'':prepPending?L('⏳ Saving…','⏳ جارٍ الحفظ…'):prepState==='ok'?L('✓ Saved','✓ تم الحفظ'):prepState==='err'?L('⚠ Not saved — tick again to retry','⚠ لم يُحفظ — حدّد مرة أخرى لإعادة المحاولة'):'';
 function prepToggle(pid,q,on){if(!canEditLeads())return;const upd=l=>{l.prep=l.prep||{};l.prep.questions=l.prep.questions||{};const a=new Set(l.prep.questions[pid]||[]);on?a.add(q):a.delete(q);l.prep.questions[pid]=[...a];l.prep.updatedAt=new Date().toISOString();l.prep.updatedBy=(ME&&(ME.name||ME.email))||''};
   if(leadDraft)upd(leadDraft);const base=LEADS.find(x=>x.id===(leadDraft&&leadDraft.id));if(!base)return;upd(base);
-  clearTimeout(prepTimer);prepTimer=setTimeout(()=>{const c=JSON.parse(JSON.stringify(LEADS.find(x=>x.id===base.id)));saveLead(c).then(()=>toast(L('Selection saved','تم حفظ الاختيار')))},700);
-}
+  prepPending++;prepState='';prepFor=base.id;prepStatus();
+  saveLead(JSON.parse(JSON.stringify(base))).then(okd=>{prepPending--;if(!prepPending)prepState=okd===false?'err':'ok';else if(okd===false)prepState='err';prepStatus()})}
+
+
+/* Sales stage history = what was copied at migration + any stage changes made on the lead since (nothing hidden) */
+function salesStageHistory(l,e){const isN=a=>/^(Stage changed|تغيّرت المرحلة)/.test((a&&a.text)||'');const leg=((e&&e.legacyStageNotes)||[]).map(n=>({d:n.d||'',text:n.text||''}));
+  const seen=new Set(leg.map(n=>n.d+'|'+n.text)),extra=(l.activities||[]).filter(isN).map(a=>({d:a.d||'',text:a.text||'',since:true})).filter(n=>!seen.has(n.d+'|'+n.text));
+  return [...extra,...leg].sort((a,b)=>String(b.d).localeCompare(String(a.d)))}

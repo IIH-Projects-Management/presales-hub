@@ -1,23 +1,21 @@
-IIH Presales Hub v4.4.0: all changes in one upload
-(replaces v4.3.1, v4.3.2 and v4.3.3; contains everything since v4.0.0)
+IIH Presales Hub v4.4.1: all changes in one upload (replaces the v4.4.0 zip)
 
-1. DATABASE RULES: no change. They are the v4.2 rules you already published
-   (header "(v4.2: ... invitations)"). A copy is in NOT_FOR_GITHUB for reference.
+Database rules: no change, nothing to do in Firebase.
 
-2. UPLOAD the contents of UPLOAD_TO_GITHUB to the repository ROOT, keeping the folders,
-   replacing existing files:
-     index.html
-     js/app.js  js/boot.js  js/leads.js  js/leadership.js
-     js/engage.js  js/engage-reg.js  js/guide.js
-     assets/guide/hub-walkthrough.mp4
-   Commit, wait a minute, press Ctrl+Shift+R. The access tooltip shows v4.4.0.
+UPLOAD the contents of UPLOAD_TO_GITHUB to the repository ROOT, keeping the folders,
+replacing existing files:
+  index.html
+  js/app.js  js/boot.js  js/leads.js  js/leadership.js
+  js/engage.js  js/engage-reg.js  js/engage-mig.js  js/guide.js
+  assets/guide/hub-walkthrough.mp4
+Commit, wait a minute, press Ctrl+Shift+R. The access tooltip shows v4.4.1.
 
-What is new since v4.3.2
-- By owner: one row per person even if the name was typed differently (matched to the
-  portal account); click an owner to see their leads.
-- Values: "Not set" only when the value field is empty; a value entered as 0 shows 0 SAR.
-- Leads search: finds a lead by any contact's name, e-mail or position, including contacts
-  kept in the client account, and by owner.
-- Meeting prep: the discovery questions you tick are saved on the lead, stay ticked when
-  you come back, and the copied brief lists only those questions ("Questions to ask").
-  With nothing ticked, the brief lists all questions as before.
+New in v4.4.1
+- Meeting prep: each tick is saved immediately, with a status next to the questions
+  ("Saving…", then "Saved", or "Not saved" if it failed). The browser warns before
+  leaving or refreshing while a save is still running.
+- Migration validation: checks that every record copied from the lead still matches it,
+  in the same order. Records added to the lead after the migration (for example later
+  stage changes) no longer count as a failure; they are listed as information.
+- Sales stage history on the lead and in the engagement timeline now also shows stage
+  changes made on the lead after the migration.
