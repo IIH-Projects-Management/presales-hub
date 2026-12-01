@@ -16,6 +16,7 @@ const stageName=id=>L(stg(id).en,stg(id).ar);
 const STAGE_PROB={new:5,contacted:10,discovery:20,demo:35,scope:50,proposal:65,negotiation:80,won:100,lost:0};
 const LOSS_REASONS=[['price','Price','السعر'],['competitor','Lost to a competitor','خسرنا أمام منافس'],['budget','No budget','لا توجد ميزانية'],['nodecision','No decision / project paused','لا قرار / توقف المشروع'],['fit','Requirements not met','المتطلبات غير مستوفاة'],['timing','Timing','التوقيت'],['incumbent','Incumbent / relationship','مورّد حالي / علاقة'],['other','Other','أخرى']];
 const WIN_REASONS=[['fit','Product fit','ملاءمة المنتج'],['value','Price / value','السعر / القيمة'],['relationship','Relationship','العلاقة'],['speed','Speed of delivery','سرعة التنفيذ'],['local','Arabic & local support','الدعم العربي والمحلي'],['compliance','Compliance / hosting in KSA','الامتثال / الاستضافة في المملكة'],['other','Other','أخرى']];
+const leadHasVal=l=>(l.valueNum!=null&&l.valueNum!=='')||/\d/.test(String(l.value||''));
 const leadVal=l=>{if(l.valueNum!=null&&l.valueNum!=='')return +l.valueNum||0;const n=parseFloat(String(l.value||'').replace(/[^\d.]/g,''));return isNaN(n)?0:n};
 const leadProb=l=>['won','lost'].includes(l.stage)?STAGE_PROB[l.stage]:(l.prob!=null&&l.prob!==''?+l.prob:STAGE_PROB[l.stage]??0);
 const sar=n=>(n>=1e6?(n/1e6).toFixed(n>=1e7?0:1)+'M':n>=1e3?Math.round(n/1e3)+'K':String(Math.round(n)))+' '+L('SAR','ر.س');
@@ -59,7 +60,7 @@ function lockedCard(){return `<div class="card" style="text-align:center;padding
 function vLeads(){
   if(leadsLocked())return lockedCard();
   const f=leadFilter, q=f.q.toLowerCase();
-  const list=LEADS.filter(l=>(!f.stage||l.stage===f.stage)&&(!f.product||(l.products||[]).includes(f.product))&&(!q||[l.org,l.dept,l.sector,l.owner,...(l.contacts||[]).map(c=>c.name+' '+c.email)].join(' ').toLowerCase().includes(q)))
+  const list=LEADS.filter(l=>(!f.stage||l.stage===f.stage)&&(!f.product||(l.products||[]).includes(f.product))&&(!q||[l.org,l.dept,l.sector,l.owner,...(l.contacts||[]).map(c=>c.name+' '+(c.email||'')+' '+(c.position||'')),...lc(l).map(c=>c.name+' '+(c.email||'')+' '+(c.position||c.role||'')),ownerCanon(l)].join(' ').toLowerCase().includes(q)))
     .sort((a,b)=>(b.updatedAt||'').localeCompare(a.updatedAt||''));
   const openL=LEADS.filter(l=>!['won','lost'].includes(l.stage)), wonL=LEADS.filter(l=>l.stage==='won');
   const pipe=openL.reduce((s,l)=>s+leadVal(l),0), wtd=openL.reduce((s,l)=>s+leadVal(l)*leadProb(l)/100,0), wonV=wonL.reduce((s,l)=>s+leadVal(l),0);
@@ -67,7 +68,7 @@ function vLeads(){
   return `${dbBanner()}
   <div class="page-hd"><div><h1>${L('Leads','الفرص')}</h1><p class="muted">${L('Every client we have started talking to: progress, products, contacts, delivery timeline and scope document.','كل العملاء الذين بدأنا التواصل معهم: التقدم والمنتجات وجهات الاتصال والجدول الزمني ووثيقة النطاق.')}</p></div>
    ${canEditLeads()?`<button class="btn green" onclick="addLead()">＋ ${L('New lead','فرصة جديدة')}</button>`:''}</div>
-  <div class="grid g4" style="margin-bottom:14px">${[[L('Open leads','الفرص المفتوحة'),openL.length,L('of','من')+' '+LEADS.length+' '+L('leads','فرصة')],[L('Open pipeline','قيمة الفرص المفتوحة'),openL.length&&openL.every(l=>!leadVal(l))?L('Not set','غير محددة'):sar(pipe),(()=>{const n=openL.filter(l=>!leadVal(l)).length;return n?`<span class="late">⚠ ${L(`${n} open lead${n>1?'s have':' has'} no value yet`,`${n} من الفرص المفتوحة بلا قيمة بعد`)}</span>`:L('total deal value','إجمالي قيمة الصفقات')})()],[L('Weighted forecast','التوقع المرجّح'),openL.length&&openL.every(l=>!leadVal(l))?L('Not set','غير محددة'):sar(wtd),L('value × win probability','القيمة × احتمالية الفوز')],[L('Won','تم الفوز'),sar(wonV),wonL.length+' '+L('deals','صفقة')]].map(([a,b,c])=>`<div class="card kpi-c"><span class="muted small">${a}</span><b>${b}</b><span class="small muted">${c}</span></div>`).join('')}</div>
+  <div class="grid g4" style="margin-bottom:14px">${[[L('Open leads','الفرص المفتوحة'),openL.length,L('of','من')+' '+LEADS.length+' '+L('leads','فرصة')],[L('Open pipeline','قيمة الفرص المفتوحة'),openL.length&&openL.every(l=>!leadHasVal(l))?L('Not set','غير محددة'):sar(pipe),(()=>{const n=openL.filter(l=>!leadHasVal(l)).length;return n?`<span class="late">⚠ ${L(`${n} open lead${n>1?'s have':' has'} no value yet`,`${n} من الفرص المفتوحة بلا قيمة بعد`)}</span>`:L('total deal value','إجمالي قيمة الصفقات')})()],[L('Weighted forecast','التوقع المرجّح'),openL.length&&openL.every(l=>!leadHasVal(l))?L('Not set','غير محددة'):sar(wtd),L('value × win probability','القيمة × احتمالية الفوز')],[L('Won','تم الفوز'),sar(wonV),wonL.length+' '+L('deals','صفقة')]].map(([a,b,c])=>`<div class="card kpi-c"><span class="muted small">${a}</span><b>${b}</b><span class="small muted">${c}</span></div>`).join('')}</div>
   ${followUps()}${closed.length?outcomeSummary(closed):''}
   <div class="pipe">${STAGES.map(s=>{const n=LEADS.filter(l=>l.stage===s.id).length;return `<button class="pipe-s ${f.stage===s.id?'on':''}" style="--c:${s.c}" onclick="leadFilter.stage=leadFilter.stage==='${s.id}'?'':'${s.id}';render()"><b>${n}</b><span>${stageName(s.id)}</span></button>`}).join('')}</div>
   <div class="filters"><input class="txt" placeholder="${L('Search client, contact or owner…','ابحث عن عميل أو جهة اتصال أو مسؤول…')}" value="${esc(f.q)}" oninput="leadFilter.q=this.value;clearTimeout(window._lf);window._lf=setTimeout(()=>{render();const i=document.querySelector('.filters input');i.focus();i.setSelectionRange(i.value.length,i.value.length)},250)">
@@ -79,14 +80,14 @@ function vLeads(){
    <td><span class="spill" style="--c:${stg(l.stage).c}">${stageName(l.stage)}</span><div class="meter" style="margin-top:6px;width:110px"><i style="width:${stageProgress(l.stage)}%;background:${stg(l.stage).c}"></i></div></td>
    <td>${(l.products||[]).map(id=>{const p=PRODUCTS.find(x=>x.id===id);return p?`<span class="pchip" style="--c:${p.color}">${esc(p.short)}</span>`:''}).join('')||'<span class="muted small">—</span>'}</td>
    <td>${c?`<b>${esc(c.name)}</b><div class="small muted">${esc(c.position||'')}</div>`:'<span class="muted small">—</span>'}</td>
-   <td>${leadVal(l)?`<b>${sar(leadVal(l))}</b><div class="small muted">${leadProb(l)}% ${l.closeDate?'· '+esc(l.closeDate):''}</div>`:'<span class="muted small">—</span>'}</td>
+   <td>${leadHasVal(l)?`<b>${sar(leadVal(l))}</b><div class="small muted">${leadProb(l)}% ${l.closeDate?'· '+esc(l.closeDate):''}</div>`:'<span class="muted small">—</span>'}</td>
    ${(()=>{const n=withNext(l);return `<td>${esc(n.nextStep||'—')}${n.nextSrc?` <span class="small muted" title="${L('From the action tracker','من متتبع الإجراءات')}">✓${n.nextMore?' +'+n.nextMore:''}</span>`:''}${n.nextDate?`<div class="small ${n.nextDate<todayStr()&&!['won','lost'].includes(l.stage)?'late':'muted'}">${esc(n.nextDate)}</div>`:''}</td>`})()}
    <td class="small">${esc(l.owner||'—')}</td></tr>`}).join('')}</tbody></table></div>`
   :`<div class="empty">${LEADS.length?L('No leads match these filters.','لا توجد فرص تطابق التصفية.'):L('No leads yet.','لا توجد فرص بعد.')+(canEditLeads()?` <a href="javascript:addLead()">${L('Add the first lead','أضف أول فرصة')}</a>`:'')}</div>`}`;
 }
 function followUps(){const today=todayStr(), wk=new Date(Date.now()+7*864e5).toISOString().slice(0,10),UN='__none';
-  const owners=[...new Set(LEADS.map(l=>(l.owner||'').trim()).filter(Boolean))].sort(), me=leadFilter.owner||'';
-  const mine=l=>!me||(me===UN?!(l.owner||'').trim():(l.owner||'').trim()===me);
+  const owners=[...new Set(LEADS.map(ownerCanon).filter(Boolean))].sort(), me=leadFilter.owner||'';
+  const mine=l=>!me||(me===UN?!(l.owner||'').trim():ownerCanon(l)===me);
   const due=LEADS.filter(l=>!['won','lost'].includes(l.stage)&&mine(l)).map(withNext).filter(l=>l.nextDate&&l.nextDate<=wk).sort((a,b)=>a.nextDate.localeCompare(b.nextDate));
   if(!LEADS.length)return '';
   const unN=LEADS.filter(l=>!['won','lost'].includes(l.stage)&&!(l.owner||'').trim()).length;
@@ -110,7 +111,7 @@ function vLead(){
   const si=STAGES.findIndex(s=>s.id===l.stage);
   return `${dbBanner()}<button class="back" onclick="leadDraft=null;go('leads')">${L('← All leads','→ كل الفرص')}</button>
   <div class="card lead-hd"><div style="flex:1"><div class="pc-cat">${esc(l.sector||L('Lead','فرصة'))}</div><h1>${esc(l.org||L('New lead','فرصة جديدة'))}</h1><div class="muted">${esc([l.dept,l.city].filter(Boolean).join(' · '))}</div>
-   <div class="meta"><span class="spill" style="--c:${stg(l.stage).c}">${stageName(l.stage)}</span><span>${L('Owner','المسؤول')}: ${esc(l.owner||'—')}</span>${l.updatedAt?`<span>${L('Updated','آخر تحديث')}: ${esc(l.updatedAt.slice(0,10))}</span>`:''}${leadVal(l)?`<span>${L('Value','القيمة')}: <b>${sar(leadVal(l))}</b> · ${leadProb(l)}%</span>`:''}</div>
+   <div class="meta"><span class="spill" style="--c:${stg(l.stage).c}">${stageName(l.stage)}</span><span>${L('Owner','المسؤول')}: ${esc(l.owner||'—')}</span>${l.updatedAt?`<span>${L('Updated','آخر تحديث')}: ${esc(l.updatedAt.slice(0,10))}</span>`:''}${leadHasVal(l)?`<span>${L("Value","القيمة")}: <b>${sar(leadVal(l))}</b> · ${leadProb(l)}%</span>`:''}</div>
    ${l.outcome&&['won','lost'].includes(l.stage)?`<div class="oc ${l.stage}">${l.stage==='won'?'🏆 '+L('Won','تم الفوز'):'✕ '+L('Lost','لم تنجح')} — ${(()=>{const r=(l.stage==='won'?WIN_REASONS:LOSS_REASONS).find(x=>x[0]===l.outcome.reason);return r?L(r[1],r[2]):''})()}${l.outcome.competitor?' ('+esc(l.outcome.competitor)+')':''}${l.outcome.note?` · <span class="muted">${esc(l.outcome.note)}</span>`:''}</div>`:''}</div>
    ${ed&&!isNew()?`<button class="btn" onclick="delLead()">🗑 ${L('Delete','حذف')}</button>`:''}</div>
   <div class="stepper">${STAGES.filter(s=>s.id!=='lost').map((s,i)=>`<button class="step ${l.stage===s.id?'on':''} ${si>i&&l.stage!=='lost'?'done':''}" style="--c:${s.c}" ${ed?`onclick="setStage('${s.id}')"`:'disabled'}><i>${si>i&&l.stage!=='lost'?'✓':i+1}</i><span>${L(s.en,s.ar)}</span></button>`).join('')}
@@ -144,7 +145,7 @@ function lOverview(l,ed){return `<div class="grid g2"><div class="card"><h3 clas
   <div class="grid g2" style="gap:12px">${fld(l,'sector',L('Industry','المجال'),ed,'text',L('Government, banking…','حكومي، مصرفي…'))}${fld(l,'city',L('City','المدينة'),ed)}</div>
   <div class="grid g2" style="gap:12px">${fld(l,'website',L('Website','الموقع الإلكتروني'),ed)}${fld(l,'source',L('Lead source','مصدر الفرصة'),ed,'text',L('Referral, event, tender…','ترشيح، فعالية، منافسة…'))}</div></div>
   <div class="card"><h3 class="h3s">${L('Progress','التقدم')}</h3>
-  <div class="grid g2" style="gap:12px">${ownerField(l,ed)}<div class="field"><label>${L('Deal value (SAR)','قيمة الصفقة (ر.س)')}</label>${ed?`<input class="txt" type="number" min="0" step="1000" value="${leadVal(l)||''}" placeholder="0" oninput="leadDraft.valueNum=this.value===''?'':+this.value">`:`<div class="ro">${leadVal(l)?sar(leadVal(l)):'—'}</div>`}</div></div>
+  <div class="grid g2" style="gap:12px">${ownerField(l,ed)}<div class="field"><label>${L('Deal value (SAR)','قيمة الصفقة (ر.س)')}</label>${ed?`<input class="txt" type="number" min="0" step="1000" value="${leadVal(l)||''}" placeholder="0" oninput="leadDraft.valueNum=this.value===''?'':+this.value">`:`<div class="ro">${leadHasVal(l)?sar(leadVal(l)):L("Not set","غير محددة")}</div>`}</div></div>
   <div class="grid g2" style="gap:12px">${fld(l,'closeDate',L('Expected close date','تاريخ الإغلاق المتوقع'),ed,'date')}<div class="field"><label>${L('Win probability (%)','احتمالية الفوز (%)')}</label>${ed&&!['won','lost'].includes(l.stage)?`<input class="txt" type="number" min="0" max="100" value="${leadProb(l)}" oninput="leadDraft.prob=this.value===''?'':Math.max(0,Math.min(100,+this.value))"><small class="muted">${L('Stage default','الافتراضي للمرحلة')}: ${STAGE_PROB[l.stage]}%</small>`:`<div class="ro">${leadProb(l)}%</div>`}</div></div>
   ${leadNextPanel(l,ed)}${fld(l,'nextStep',L('Next step','الخطوة التالية'),ed)}${fld(l,'nextDate',L('Next step date','تاريخ الخطوة التالية'),ed,'date')}${fld(l,'notes',L('Notes','ملاحظات'),ed,'area')}</div></div>${saveBar(ed,isNew()?L('Create lead','إنشاء الفرصة'):'')}`}
 
@@ -309,7 +310,7 @@ function lPrep(l){
     ${p.notYet?`<div class="note-warn">⚠ ${esc(PT(p,'notYet'))}</div>`:''}
     <div class="label">${L('30-second pitch','العرض المختصر')}</div><div class="pitch" style="font-size:16px">${esc(PT(p,'pitch'))}</div>
     <div class="grid g2" style="gap:16px">
-     <div><div class="label">${L('Discovery questions','أسئلة الاستكشاف')}</div>${p.pains.length?p.pains.map(x=>`<label class="q"><input type="checkbox"><div><b>${esc(x.q)}</b><small>${L('Uncovers','يكشف')}: ${esc(x.p)}</small></div></label>`).join(''):`<div class="small muted">—</div>`}</div>
+     <div><div class="label">${L('Discovery questions','أسئلة الاستكشاف')} ${prepSel(l,p.id).length?`<span class="pill green">${prepSel(l,p.id).length} ${L('selected · saved','محددة · محفوظة')}</span>`:`<span class="small muted">${L('tick the ones to ask — saved on this lead','حدّد ما ستسأله — يُحفظ على هذه الفرصة')}</span>`}</div>${p.pains.length?p.pains.map(x=>`<label class="q"><input type="checkbox" ${prepSel(l,p.id).includes(x.q)?'checked':''} ${canEditLeads()?'':'disabled'} onchange="prepToggle('${p.id}',${esc(JSON.stringify(x.q))},this.checked)"><div><b>${esc(x.q)}</b><small>${L('Uncovers','يكشف')}: ${esc(x.p)}</small></div></label>`).join(''):`<div class="small muted">—</div>`}</div>
      <div><div class="label">${L('Benefits to lead with','الفوائد التي تبدأ بها')}</div>${p.features.slice(0,5).map(f=>`<div class="ben"><b>${esc(f.b)}</b><div class="small muted">${esc(f.f)}</div></div>`).join('')}
       ${p.obj.length?`<div class="label">${L('Objections to expect','اعتراضات متوقعة')}</div>${p.obj.slice(0,4).map(o=>`<div class="ben"><b>${esc(o.o)}</b><div class="small">${esc(o.r)}</div></div>`).join('')}`:''}</div></div>
     ${p.demoScript.length?`<div class="label">${L('Demo click-path','سيناريو العرض')}</div><ol class="small" style="margin:4px 0;padding-inline-start:20px">${p.demoScript.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`:''}
@@ -318,7 +319,7 @@ function lPrep(l){
 function prepText(){const l=leadDraft,prods=l.products.map(id=>PRODUCTS.find(p=>p.id===id)).filter(Boolean),g=GOALS[l.stage]||GOALS.new;
   let t=`MEETING PREP — ${l.org}\nStage: ${stg(l.stage).en} · Goal: ${g[0]}\n`;
   if(lc(l).length)t+=`\nWHO IS IN THE ROOM\n`+lc(l).map(c=>`- ${c.name}${c.position?', '+c.position:''}`).join('\n')+'\n';
-  prods.forEach(p=>{t+=`\n=== ${p.name} ===\n${p.notYet?'NOTE: '+p.notYet+'\n':''}Pitch: ${p.pitch}\n\nDiscovery questions:\n`+p.pains.map((x,i)=>`${i+1}. ${x.q}`).join('\n')+`\n\nBenefits to lead with:\n`+p.features.slice(0,5).map(f=>`- ${f.b} (${f.f})`).join('\n');
+  prods.forEach(p=>{t+=`\n=== ${p.name} ===\n${p.notYet?'NOTE: '+p.notYet+'\n':''}Pitch: ${p.pitch}\n\n`+(()=>{const sel=prepSel(l,p.id),qs=sel.length?p.pains.filter(x=>sel.includes(x.q)):p.pains;return (sel.length?'Questions to ask:\n':'Discovery questions:\n')+qs.map((x,i)=>`${i+1}. ${x.q}`).join('\n')})()+`\n\nBenefits to lead with:\n`+p.features.slice(0,5).map(f=>`- ${f.b} (${f.f})`).join('\n');
     if(p.obj.length)t+=`\n\nObjections to expect:\n`+p.obj.slice(0,4).map(o=>`- ${o.o} → ${o.r}`).join('\n');t+='\n'});
   return t;}
 
@@ -373,3 +374,21 @@ function ownerField(l,ed){const cur=(l.owner||'').trim();
    ${cur&&!known?`<option value="${esc(cur)}" selected>${esc(cur)} ${L('(not a portal user)','(ليس مستخدماً في البوابة)')}</option>`:''}
    ${ppl.map(p=>`<option value="${esc(p.name)}" data-uid="${esc(p.uid)}" ${p.name===cur?'selected':''}>${esc(p.name)}${p.role?' · '+L(...(ROLES[p.role]||[p.role,p.role])):''}</option>`).join('')}</select>
    ${!ppl.length?`<small class="muted">${L('Loading the people with access…','جارٍ تحميل الأشخاص ذوي الوصول…')}</small>`:''}</div>`}
+
+/* One owner, however the name was typed: matches the portal account when it is the same person
+   (case, spaces and up to two typing slips ignored) and groups close spellings together. */
+const ownNorm=s=>String(s||'').toLowerCase().replace(/[^a-z؀-ۿ0-9]/g,'');
+function ownDist(a,b){if(Math.abs(a.length-b.length)>2)return 9;const d=[...Array(a.length+1)].map((_,i)=>[i,...Array(b.length).fill(0)]);for(let j=1;j<=b.length;j++)d[0][j]=j;
+  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1)}return d[a.length][b.length]}
+function ownerCanon(l){const raw=(l.owner||'').trim();if(!raw)return '';const ppl=typeof portalPeople==='function'?portalPeople():[];
+  if(l.ownerUid){const p=ppl.find(x=>x.uid===l.ownerUid);if(p)return p.name}
+  const n=ownNorm(raw);const hit=ppl.find(p=>{const m=ownNorm(p.name);return m===n||(n.length>5&&ownDist(m,n)<=2)});if(hit)return hit.name;
+  const other=LEADS.map(x=>(x.owner||'').trim()).filter(Boolean).sort().find(o=>{const m=ownNorm(o);return m===n||(n.length>5&&ownDist(m,n)<=2)});return other||raw}
+
+/* Meeting prep: the questions ticked are saved on the lead, so preparation can be finished later */
+const prepSel=(l,pid)=>((l.prep||{}).questions||{})[pid]||[];
+let prepTimer=null;
+function prepToggle(pid,q,on){if(!canEditLeads())return;const upd=l=>{l.prep=l.prep||{};l.prep.questions=l.prep.questions||{};const a=new Set(l.prep.questions[pid]||[]);on?a.add(q):a.delete(q);l.prep.questions[pid]=[...a];l.prep.updatedAt=new Date().toISOString();l.prep.updatedBy=(ME&&(ME.name||ME.email))||''};
+  if(leadDraft)upd(leadDraft);const base=LEADS.find(x=>x.id===(leadDraft&&leadDraft.id));if(!base)return;upd(base);
+  clearTimeout(prepTimer);prepTimer=setTimeout(()=>{const c=JSON.parse(JSON.stringify(LEADS.find(x=>x.id===base.id)));saveLead(c).then(()=>toast(L('Selection saved','تم حفظ الاختيار')))},700);
+}
