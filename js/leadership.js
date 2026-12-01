@@ -15,7 +15,7 @@ const ACT_ICON={call:'📞',meeting:'👥',email:'✉',demo:'▶',note:'📝'};
 /* ---- one place that computes every number used by the page, the e-mail and the deck ---- */
 function execData(){
   const today=todayStr(), since=dAdd(-execPeriod), soon=dAdd(14), staleDate=dAdd(-14);
-  const open=LEADS.filter(isOpen), won=LEADS.filter(l=>l.stage==='won'), lost=LEADS.filter(l=>l.stage==='lost');
+  const open=LEADS.filter(isOpen).map(l=>typeof withNext==='function'?withNext(l):l), won=LEADS.filter(l=>l.stage==='won'), lost=LEADS.filter(l=>l.stage==='lost');
   const sum=(a,f)=>a.reduce((s,l)=>s+f(l),0);
   const closeDate=l=>(l.outcome&&l.outcome.date)||l.closeDate||String(l.updatedAt||'').slice(0,10);
   const wonP=won.filter(l=>closeDate(l)>=since), lostP=lost.filter(l=>closeDate(l)>=since);
@@ -33,7 +33,7 @@ function execData(){
   const upcoming=open.filter(l=>l.nextDate&&l.nextDate>=today&&l.nextDate<=soon).sort((a,b)=>a.nextDate.localeCompare(b.nextDate));
   const closing=open.filter(l=>l.closeDate&&l.closeDate>=today&&l.closeDate<=dAdd(60)).sort((a,b)=>a.closeDate.localeCompare(b.closeDate));
   return {today,since,open,won,lost,wonP,lostP,newP,stages,products,owners,top,updates,overdue,noNext,stale,upcoming,closing,
-    pipe:sum(open,leadVal),wtd:sum(open,l=>leadVal(l)*leadProb(l)/100),wonV:sum(won,leadVal),wonPV:sum(wonP,leadVal),
+    pipe:sum(open,leadVal),noVal:open.filter(l=>!leadVal(l)).length,wtd:sum(open,l=>leadVal(l)*leadProb(l)/100),wonV:sum(won,leadVal),wonPV:sum(wonP,leadVal),
     winRate:decided?Math.round(won.length/decided*100):null,total:LEADS.length};
 }
 const periodLabel=()=>L(`last ${execPeriod} days`,`آخر ${execPeriod} يوماً`);
@@ -56,7 +56,7 @@ function vExec(){
   ${!D.total?`<div class="note-info">${L('No leads yet. The summary, e-mail and deck fill in automatically as the team adds leads.','لا توجد فرص بعد. يمتلئ الملخص والبريد والعرض تلقائياً عند إضافة الفريق للفرص.')}</div>`:''}
   <div class="grid g4" style="margin-bottom:14px">
    ${kpi(L('Open leads','الفرص المفتوحة'),D.open.length,`+${D.newP.length} ${L('new','جديدة')} · ${periodLabel()}`,'#6B009D')}
-   ${kpi(L('Open pipeline','قيمة الفرص المفتوحة'),sar(D.pipe),`${L('Weighted','مرجّح')}: ${sar(D.wtd)}`,'#8E2DBA')}
+   ${kpi(L('Open pipeline','قيمة الفرص المفتوحة'),pipeV(D,D.pipe),`${L('Weighted','مرجّح')}: ${pipeV(D,D.wtd)}${D.noVal?`<br><span class="late">⚠ ${noValNote(D)}</span>`:''}`,'#8E2DBA')}
    ${kpi(L('Won','تم الفوز'),sar(D.wonV),`${D.won.length} ${L('deals','صفقة')} · ${D.wonP.length} ${L('in period','خلال الفترة')}`,'#25A27F')}
    ${kpi(L('Win rate','نسبة الفوز'),D.winRate==null?'—':D.winRate+'%',`${D.won.length} ${L('won','فوز')} / ${D.lost.length} ${L('lost','خسارة')}`,'#C9A24B')}</div>
   <div class="grid g2" style="margin-bottom:14px">
@@ -89,7 +89,7 @@ function execEmailParts(){
   const S='font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#1E1F31;';
   const h=t=>`<h3 style="${S}font-size:15px;color:#6B009D;margin:18px 0 6px">${t}</h3>`;
   const ul=a=>a.length?`<ul style="${S}margin:0;padding-${rtl?'right':'left'}:20px">${a.map(x=>`<li style="margin:3px 0">${x}</li>`).join('')}</ul>`:`<p style="${S}color:#6B6680;margin:0">${L('None','لا يوجد')}</p>`;
-  const kp=[[L('Open leads','الفرص المفتوحة'),D.open.length],[L('Open pipeline','قيمة الفرص المفتوحة'),sar(D.pipe)],[L('Weighted forecast','التوقع المرجّح'),sar(D.wtd)],[L('Won to date','الفوز حتى الآن'),`${sar(D.wonV)} (${D.won.length})`],[L('Win rate','نسبة الفوز'),D.winRate==null?'—':D.winRate+'%']];
+  const kp=[[L('Open leads','الفرص المفتوحة'),D.open.length],[L('Open pipeline','قيمة الفرص المفتوحة'),pipeV(D,D.pipe)+(D.noVal?` (${noValNote(D)})`:'')],[L('Weighted forecast','التوقع المرجّح'),pipeV(D,D.wtd)],[L('Won to date','الفوز حتى الآن'),`${sar(D.wonV)} (${D.won.length})`],[L('Win rate','نسبة الفوز'),D.winRate==null?'—':D.winRate+'%']];
   const leadLine=l=>`<b>${esc(l.org||'')}</b> — ${esc(stageName(l.stage))}${leadVal(l)?`, ${sar(leadVal(l))}`:''}${l.nextStep?` · ${L('Next','التالي')}: ${esc(l.nextStep)}${l.nextDate?` (${esc(l.nextDate)})`:''}`:''}`;
   const moved=[...D.newP.map(l=>`🆕 ${L('New lead','فرصة جديدة')}: <b>${esc(l.org||'')}</b>${(l.products||[]).length?' ('+(l.products||[]).map(pName).map(esc).join(', ')+')':''}`),
     ...D.wonP.map(l=>`🏆 ${L('Won','فوز')}: <b>${esc(l.org||'')}</b>${leadVal(l)?' — '+sar(leadVal(l)):''}`),
@@ -193,7 +193,7 @@ async function execDeck(){
 
     // 2 Executive summary
     s=slide(L('Executive summary','الملخص التنفيذي'),L(`Position as of ${fmtDate(D.today)}`,`الوضع حتى ${fmtDate(D.today)}`));
-    const K=[[L('Open leads','الفرص المفتوحة'),String(D.open.length),`+${D.newP.length} ${L('new','جديدة')} · ${periodLabel()}`],[L('Open pipeline','قيمة الفرص المفتوحة'),sar(D.pipe),`${L('Weighted','مرجّح')}: ${sar(D.wtd)}`],[L('Won to date','الفوز حتى الآن'),sar(D.wonV),`${D.won.length} ${L('deals','صفقة')}`],[L('Win rate','نسبة الفوز'),D.winRate==null?'—':D.winRate+'%',`${D.won.length} ${L('won','فوز')} / ${D.lost.length} ${L('lost','خسارة')}`]];
+    const K=[[L('Open leads','الفرص المفتوحة'),String(D.open.length),`+${D.newP.length} ${L('new','جديدة')} · ${periodLabel()}`],[L('Open pipeline','قيمة الفرص المفتوحة'),pipeV(D,D.pipe),D.noVal?noValNote(D):`${L('Weighted','مرجّح')}: ${sar(D.wtd)}`],[L('Won to date','الفوز حتى الآن'),sar(D.wonV),`${D.won.length} ${L('deals','صفقة')}`],[L('Win rate','نسبة الفوز'),D.winRate==null?'—':D.winRate+'%',`${D.won.length} ${L('won','فوز')} / ${D.lost.length} ${L('lost','خسارة')}`]];
     K.forEach(([t,v,sb],i)=>darkCard(s,X(0.6+(i%2)*3.15,3.0),2.0+Math.floor(i/2)*2.45,3.0,2.25,t,v,sb,i===2?'7FE0BE':W));
     s.addShape(pptx.ShapeType.roundRect,{x:X(7.1,5.63),y:2.0,w:5.63,h:4.7,fill:{color:LI},line:{color:LI},rectRadius:0.12});
     s.addText(L('Highlights','أبرز النقاط'),T({x:X(7.4,5),y:2.2,w:5,h:0.45,fontSize:16,bold:true,fontFace:FB,color:V}));
@@ -258,3 +258,7 @@ async function execDeck(){
     toast(L('Deck downloaded','تم تنزيل العرض'));
   }catch(e){console.error(e);toast(L('Could not build the deck.','تعذّر إعداد العرض.')+' '+(e.message||''))}
 }
+
+/* pipeline shown honestly when some or all open leads have no value yet */
+const pipeV=(D,v)=>D.open.length&&D.noVal===D.open.length?L('Not set','غير محددة'):sar(v);
+const noValNote=D=>D.noVal?(D.noVal===D.open.length?L(`No value entered for the ${D.noVal} open lead${D.noVal>1?'s':''}`,`لم تُدخل قيمة لأي من الفرص المفتوحة (${D.noVal})`):L(`${D.noVal} open lead${D.noVal>1?'s have':' has'} no value yet`,`${D.noVal} من الفرص المفتوحة بلا قيمة بعد`)):'';

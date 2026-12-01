@@ -56,6 +56,9 @@ async function ensureProfile(u){
   const base={email:u.email,name,createdAt:FBTS()};
   const boot=await DB.collection('config').doc('bootstrap').get();
   if(!boot.exists){try{const b=DB.batch();b.set(ref,{...base,role:'leadership'});b.set(DB.collection('config').doc('bootstrap'),{owner:u.uid,at:FBTS()});await b.commit();return {...base,role:'leadership'}}catch(e){}}
+  /* invited by Leadership: take the role from the invitation and mark it accepted in the same write */
+  try{const ir=DB.collection('invites').doc(String(u.email||'').toLowerCase()),iv=await ir.get();
+    if(iv.exists){const x=iv.data();if(x.status==='pending'&&(!x.expiresAt||x.expiresAt.seconds*1000>Date.now())){const p={...base,name:base.name||x.name||'',role:x.role};const b=DB.batch();b.set(ref,p);b.update(ir,{status:'accepted',acceptedAt:FBTS(),acceptedUid:u.uid});await b.commit();return p}}}catch(e){}
   try{await ref.set({...base,role:'pending'});return {...base,role:'pending'}}
   catch(e){if(isDenied(e))return {role:'blocked'};throw e}}
 
@@ -94,6 +97,12 @@ function boot(){
   firebase.initializeApp(C);AUTH=firebase.auth();DB=firebase.firestore();
   try{AUTH.languageCode=lang}catch(e){}
   let started=false;
-  AUTH.onAuthStateChanged(u=>{if(!u){if(started)return location.reload();return loginScreen()}if(started)return;started=true;startFor(u)});
+  AUTH.onAuthStateChanged(u=>{if(!u){if(started)return location.reload();return inviteLanding()}if(started)return;started=true;startFor(u)});
 }
 boot();
+
+/* Invitation link: #invite=name@company.com opens "Create account" with the address filled in */
+function invitedEmail(){const m=/^#invite=([^&]+)/.exec(location.hash||'');try{return m?decodeURIComponent(m[1]).trim().toLowerCase():''}catch(e){return ''}}
+function inviteLanding(){const em=invitedEmail();if(!em&&!/^#invite/.test(location.hash||''))return loginScreen();
+  loginScreen(`✉ ${L('You have been invited to the IIH Presales Hub. Create your account with the e-mail address the invitation was sent to; your access is set up automatically after you verify it.','تمت دعوتك إلى مركز ما قبل البيع في IIH. أنشئ حسابك بالبريد الذي وصلتك عليه الدعوة؛ ويُضبط وصولك تلقائياً بعد التحقق منه.')}`,'up');
+  if(em){const i=document.getElementById('em');if(i)i.value=em}}
