@@ -1,4 +1,4 @@
-const HUB_VERSION='4.5.0';
+const HUB_VERSION='4.6.0';
 /* ============ STATE & ROUTING ============ */
 let role='presales', realRole='presales', cur={view:'home', prod:null, cat:'overview'};
 let lang='en'; try{lang=localStorage.getItem('hub-lang')||'en'}catch(e){}
@@ -22,7 +22,7 @@ function previewRole(r){setRole(r)}
 function renderRoleBadge(){const b=document.getElementById('roleBadge');if(!b)return;b.title='Presales Hub v'+HUB_VERSION;b.textContent=L('Your access','صلاحيتك')+': '+L(...ROLES[realRole]);if(!document.getElementById('soBtn')){const so=document.createElement('button');so.id='soBtn';so.className='so';so.onclick=()=>signOut();document.getElementById('accBadge').appendChild(so)}document.getElementById('soBtn').textContent=L('Sign out','خروج');
   const s=document.getElementById('previewAs');if(realRole==='leadership'){s.style.display='';s.innerHTML=Object.keys(ROLES).map(k=>`<option value="${k}" ${k===role?'selected':''}>${L('Preview as','عرض كـ')} ${L(...ROLES[k])}</option>`).join('')}else s.style.display='none';}
 function go(view,prod,cat){if(view==='lead'&&cur.prod!==prod){leadDraft=null;leadTab='overview'}cur={view,prod:prod||null,cat:cat||'overview'};const h=view==='product'?prod+(cat&&cat!=='overview'?'-'+cat:''):view==='lead'?'lead-'+prod:view==='eng'?['eng',prod,cat&&cat!=='overview'?cat:''].filter(Boolean).join('-'):view==='pedit'?'pedit-'+prod:view;if(location.hash.slice(1)!==h)history.replaceState(null,'','#'+h);render();window.scrollTo(0,0);}
-function fromHash(){const h=location.hash.slice(1);if(!h||h==='home'||h.startsWith('invite'))return go('home');if(['templates','users','setup','finder','leads','exec'].includes(h))return go(h);if(h.startsWith('pedit-'))return go('pedit',h.slice(6));if(h==='eng'||h.startsWith('eng-')){const [,sub,...rest]=h.split('-');return go('eng',sub||null,rest.join('-')||'overview')}if(h.startsWith('lead-'))return go('lead',h.slice(5));const [p,...c]=h.split('-');if(PRODUCTS.find(x=>x.id===p))return go('product',p,c.join('-')||'overview');go('home');}
+function fromHash(){const h=location.hash.slice(1);if(!h||h==='home'||h.startsWith('invite'))return go('home');if(['templates','users','setup','finder','leads','exec'].includes(h)){if(h==='setup'&&typeof HELP_ART!=='undefined')HELP_ART=null;return go(h)}if(h.startsWith('help-')&&typeof HELP_ART!=='undefined'){HELP_ART=h.slice(5);go('setup');history.replaceState(null,'','#'+h);return}if(h.startsWith('pedit-'))return go('pedit',h.slice(6));if(h==='eng'||h.startsWith('eng-')){const [,sub,...rest]=h.split('-');return go('eng',sub||null,rest.join('-')||'overview')}if(h.startsWith('lead-'))return go('lead',h.slice(5));const [p,...c]=h.split('-');if(PRODUCTS.find(x=>x.id===p))return go('product',p,c.join('-')||'overview');go('home');}
 window.addEventListener('hashchange',fromHash);
 
 function renderTabs(){

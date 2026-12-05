@@ -1,23 +1,23 @@
-IIH Presales Hub v4.5.0: opportunity journey, phase 1 part 1
+IIH Presales Hub v4.6.0: Help centre (how to use the platform), in English and Arabic
+(includes v4.5.0: qualification, lead source, joining existing client accounts)
 
 Database rules: no change, nothing to do in Firebase.
 
-Upload to the repository ROOT, replacing:
+UPLOAD the contents of UPLOAD_TO_GITHUB to the repository ROOT, keeping the folders:
   index.html
   js/app.js  js/leads.js  js/leadership.js  js/engage-mig.js  js/guide.js
-Commit, wait a minute, press Ctrl+Shift+R. The access tooltip shows v4.5.0.
-(Requires v4.4.1, which is live.)
+  js/help.js                         NEW
+  assets/help/en/*.jpg  assets/help/ar/*.jpg   NEW (screenshots, 2 folders)
+In GitHub: Add file > Upload files, drag the "js" and "assets" folders and index.html
+so the folder paths stay the same. Commit, wait a minute, press Ctrl+Shift+R.
+The access tooltip shows v4.6.0.
 
-What changed
-- Stage 2 is now called "Qualification" (was "Contacted"); past history keeps its wording.
-- New lead: source is a fixed choice (direct relationship, referral, Etimad tender, other)
-  with a detail line; "What is needed, in brief" added. Both are required for new leads only.
-- Typing a client that already has an account shows "Existing client"; the new lead joins
-  that account instead of creating a second one. Renaming that lead does not rename the account.
-- Qualification decision on every open lead: Go, Hold (with a review date) or No-bid, each
-  with a reason; Reopen undoes hold or no-bid. Missing conditions become actions with an
-  owner and a date, and show as the lead's next step. Go on a lead in Qualification moves it
-  to Discovery.
-- Sales status shown on the lead and in the list (On hold, No-bid). No-bid leads leave the
-  open pipeline and the leadership counts.
-- A lead without an owner or a dated first action shows a reminder.
+Where to find it: Platform guide tab > Help centre (top of the page).
+- Start here: one card per role with a typical day and the articles to read in order.
+- All topics by area: 27 articles (getting started, products, leads, client engagements,
+  actions and commitments, registers and history, leadership, administration).
+- Each article: summary, flow, screenshot (click to enlarge), steps, options table, tips,
+  related articles, and Next.
+- Search box finds articles in English or Arabic.
+- Every article has its own link (#help-<topic>) to share with colleagues.
+The screenshots show invented demonstration data only.
