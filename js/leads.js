@@ -1,7 +1,7 @@
 /* ============ LEADS (shared database) ============ */
 const STAGES=[
  {id:'new',en:'New lead',ar:'فرصة جديدة',c:'#9A97A8'},
- {id:'contacted',en:'Contacted',ar:'تم التواصل',c:'#3F1F55'},
+ {id:'contacted',en:'Qualification',ar:'التأهيل',c:'#3F1F55'},
  {id:'discovery',en:'Discovery',ar:'الاستكشاف',c:'#8E2DBA'},
  {id:'demo',en:'Demo',ar:'العرض التوضيحي',c:'#6B009D'},
  {id:'scope',en:'Scope & Vision',ar:'النطاق والرؤية',c:'#B700A5'},
@@ -62,7 +62,7 @@ function vLeads(){
   const f=leadFilter, q=f.q.toLowerCase();
   const list=LEADS.filter(l=>(!f.stage||l.stage===f.stage)&&(!f.product||(l.products||[]).includes(f.product))&&(!q||[l.org,l.dept,l.sector,l.owner,...(l.contacts||[]).map(c=>c.name+' '+(c.email||'')+' '+(c.position||'')),...lc(l).map(c=>c.name+' '+(c.email||'')+' '+(c.position||c.role||'')),ownerCanon(l)].join(' ').toLowerCase().includes(q)))
     .sort((a,b)=>(b.updatedAt||'').localeCompare(a.updatedAt||''));
-  const openL=LEADS.filter(l=>!['won','lost'].includes(l.stage)), wonL=LEADS.filter(l=>l.stage==='won');
+  const openL=LEADS.filter(leadOpen), wonL=LEADS.filter(l=>l.stage==='won');
   const pipe=openL.reduce((s,l)=>s+leadVal(l),0), wtd=openL.reduce((s,l)=>s+leadVal(l)*leadProb(l)/100,0), wonV=wonL.reduce((s,l)=>s+leadVal(l),0);
   const closed=LEADS.filter(l=>l.outcome&&['won','lost'].includes(l.stage));
   return `${dbBanner()}
@@ -77,7 +77,7 @@ function vLeads(){
   ${list.length?`<div class="card" style="padding:0;overflow:auto"><table class="leads"><thead><tr><th>${L('Client','العميل')}</th><th>${L('Stage','المرحلة')}</th><th>${L('Products','المنتجات')}</th><th>${L('Main contact','جهة الاتصال الرئيسية')}</th><th>${L('Value','القيمة')}</th><th>${L('Next step','الخطوة التالية')}</th><th>${L('Owner','المسؤول')}</th></tr></thead><tbody>
   ${list.map(l=>{const c=lc(l).find(x=>x.primary)||lc(l)[0];return `<tr onclick="go('lead','${l.id}')">
    <td><b class="lk">${esc(l.org||L('(no name)','(بدون اسم)'))}</b><div class="small muted">${esc([l.dept,l.city].filter(Boolean).join(' · '))}</div></td>
-   <td><span class="spill" style="--c:${stg(l.stage).c}">${stageName(l.stage)}</span><div class="meter" style="margin-top:6px;width:110px"><i style="width:${stageProgress(l.stage)}%;background:${stg(l.stage).c}"></i></div></td>
+   <td><span class="spill" style="--c:${stg(l.stage).c}">${stageName(l.stage)}</span> ${salesPill(l)}<div class="meter" style="margin-top:6px;width:110px"><i style="width:${stageProgress(l.stage)}%;background:${stg(l.stage).c}"></i></div></td>
    <td>${(l.products||[]).map(id=>{const p=PRODUCTS.find(x=>x.id===id);return p?`<span class="pchip" style="--c:${p.color}">${esc(p.short)}</span>`:''}).join('')||'<span class="muted small">—</span>'}</td>
    <td>${c?`<b>${esc(c.name)}</b><div class="small muted">${esc(c.position||'')}</div>`:'<span class="muted small">—</span>'}</td>
    <td>${leadHasVal(l)?`<b>${sar(leadVal(l))}</b><div class="small muted">${leadProb(l)}% ${l.closeDate?'· '+esc(l.closeDate):''}</div>`:'<span class="muted small">—</span>'}</td>
@@ -88,9 +88,9 @@ function vLeads(){
 function followUps(){const today=todayStr(), wk=new Date(Date.now()+7*864e5).toISOString().slice(0,10),UN='__none';
   const owners=[...new Set(LEADS.map(ownerCanon).filter(Boolean))].sort(), me=leadFilter.owner||'';
   const mine=l=>!me||(me===UN?!(l.owner||'').trim():ownerCanon(l)===me);
-  const due=LEADS.filter(l=>!['won','lost'].includes(l.stage)&&mine(l)).map(withNext).filter(l=>l.nextDate&&l.nextDate<=wk).sort((a,b)=>a.nextDate.localeCompare(b.nextDate));
+  const due=LEADS.filter(l=>leadOpen(l)&&mine(l)).map(withNext).filter(l=>l.nextDate&&l.nextDate<=wk).sort((a,b)=>a.nextDate.localeCompare(b.nextDate));
   if(!LEADS.length)return '';
-  const unN=LEADS.filter(l=>!['won','lost'].includes(l.stage)&&!(l.owner||'').trim()).length;
+  const unN=LEADS.filter(l=>leadOpen(l)&&!(l.owner||'').trim()).length;
   const row=l=>`<div class="fu-row" onclick="go('lead','${l.id}')"><span class="${l.nextDate<today?'late':'muted'} small" style="min-width:92px">${l.nextDate<today?'⚠ ':''}${esc(l.nextDate)}</span><b>${esc(l.org)}</b><span class="muted">— ${esc(l.nextStep||L('(no next step written)','(لم تُكتب خطوة تالية)'))}${l.nextSrc?` <span title="${L('From the action tracker','من متتبع الإجراءات')}">✓${l.nextMore?' +'+l.nextMore:''}</span>`:''}</span><span style="flex:1"></span><span class="small muted">${esc(l.nextOwner||l.owner||L('Unassigned','غير مسند'))}</span></div>`;
   const groups=[[L('Overdue','متأخرة'),due.filter(l=>l.nextDate<today),'late'],[L('Today','اليوم'),due.filter(l=>l.nextDate===today),''],[L('Rest of the week','بقية الأسبوع'),due.filter(l=>l.nextDate>today),'']];
   return `<div class="card fu"><div class="fu-hd"><h3 class="h3s" style="margin:0">⏰ ${L('Follow-ups: overdue and due this week','المتابعات: المتأخرة والمستحقة هذا الأسبوع')}</h3><select class="txt" style="width:auto" onchange="leadFilter.owner=this.value;render()"><option value="">${L('Everyone','الجميع')}</option>${owners.map(o=>`<option ${o===me?'selected':''}>${esc(o)}</option>`).join('')}<option value="${UN}" ${me===UN?'selected':''}>${L('Unassigned','غير مسند')} (${unN})</option></select></div>
@@ -111,7 +111,7 @@ function vLead(){
   const si=STAGES.findIndex(s=>s.id===l.stage);
   return `${dbBanner()}<button class="back" onclick="leadDraft=null;go('leads')">${L('← All leads','→ كل الفرص')}</button>
   <div class="card lead-hd"><div style="flex:1"><div class="pc-cat">${esc(l.sector||L('Lead','فرصة'))}</div><h1>${esc(l.org||L('New lead','فرصة جديدة'))}</h1><div class="muted">${esc([l.dept,l.city].filter(Boolean).join(' · '))}</div>
-   <div class="meta"><span class="spill" style="--c:${stg(l.stage).c}">${stageName(l.stage)}</span><span>${L('Owner','المسؤول')}: ${esc(l.owner||'—')}</span>${l.updatedAt?`<span>${L('Updated','آخر تحديث')}: ${esc(l.updatedAt.slice(0,10))}</span>`:''}${leadHasVal(l)?`<span>${L("Value","القيمة")}: <b>${sar(leadVal(l))}</b> · ${leadProb(l)}%</span>`:''}</div>
+   <div class="meta"><span class="spill" style="--c:${stg(l.stage).c}">${stageName(l.stage)}</span>${salesPill(l)}<span>${L('Owner','المسؤول')}: ${esc(l.owner||'—')}</span>${l.updatedAt?`<span>${L('Updated','آخر تحديث')}: ${esc(l.updatedAt.slice(0,10))}</span>`:''}${leadHasVal(l)?`<span>${L("Value","القيمة")}: <b>${sar(leadVal(l))}</b> · ${leadProb(l)}%</span>`:''}</div>
    ${l.outcome&&['won','lost'].includes(l.stage)?`<div class="oc ${l.stage}">${l.stage==='won'?'🏆 '+L('Won','تم الفوز'):'✕ '+L('Lost','لم تنجح')} — ${(()=>{const r=(l.stage==='won'?WIN_REASONS:LOSS_REASONS).find(x=>x[0]===l.outcome.reason);return r?L(r[1],r[2]):''})()}${l.outcome.competitor?' ('+esc(l.outcome.competitor)+')':''}${l.outcome.note?` · <span class="muted">${esc(l.outcome.note)}</span>`:''}</div>`:''}</div>
    ${ed&&!isNew()?`<button class="btn" onclick="delLead()">🗑 ${L('Delete','حذف')}</button>`:''}</div>
   <div class="stepper">${STAGES.filter(s=>s.id!=='lost').map((s,i)=>`<button class="step ${l.stage===s.id?'on':''} ${si>i&&l.stage!=='lost'?'done':''}" style="--c:${s.c}" ${ed?`onclick="setStage('${s.id}')"`:'disabled'}><i>${si>i&&l.stage!=='lost'?'✓':i+1}</i><span>${L(s.en,s.ar)}</span></button>`).join('')}
@@ -122,6 +122,7 @@ function vLead(){
 function fld(l,k,label,ed,type,ph){return `<div class="field"><label>${label}</label>${ed?(type==='area'?`<textarea class="txt" rows="3" oninput="leadDraft.${k}=this.value">${esc(l[k]||'')}</textarea>`:`<input class="txt" type="${type||'text'}" value="${esc(l[k]||'')}" placeholder="${esc(ph||'')}" oninput="leadDraft.${k}=this.value">`):`<div class="ro">${esc(l[k]||'—')}</div>`}</div>`}
 function saveBar(ed,label){return ed?`<div class="savebar"><button class="btn primary" onclick="commitLead()">💾 ${label||L('Save','حفظ')}</button>${isNew()?`<button class="btn" onclick="leadDraft=null;go('leads')">${L('Cancel','إلغاء')}</button>`:''}</div>`:''}
 function commitLead(msg){const l=leadDraft;if(!l.org.trim()){toast(L('Enter the client name first.','أدخل اسم العميل أولاً.'));leadTab='overview';render();return}
+  if(isNew()&&(!l.sourceType||!String(l.need||'').trim())){toast(L('A new lead needs its source and what is needed, in brief.','تحتاج الفرصة الجديدة إلى مصدرها والمطلوب باختصار.'));leadTab='overview';render();return}
   const wasNew=isNew();saveLead(l).then(()=>{toast(msg||L('Saved','تم الحفظ'));if(wasNew){cur.cat='';history.replaceState(null,'','#lead-'+l.id)}render()});}
 function setStage(s,force){const l=leadDraft;if(l.stage===s)return;if((s==='won'||s==='lost')&&!force){outcomeForm(s);return}const from=l.stage;l.stage=s;l.activities.unshift({d:todayStr(),type:'note',text:`${L('Stage changed','تغيّرت المرحلة')}: ${stageName(from)} → ${stageName(s)}`});if(isNew()){render();return}commitLead(L('Stage updated','تم تحديث المرحلة'));}
 function outcomeForm(s){const W=s==='won',R=W?WIN_REASONS:LOSS_REASONS;window._oc={type:s,reason:'',competitor:'',note:''};
@@ -141,10 +142,10 @@ function doDelLead(){const id=leadDraft.id;closeModal();
   writeQ=writeQ.then(async()=>{await DB.collection('leads').doc(id).delete();LEADS=LEADS.filter(x=>x.id!==id);toast(L('Lead deleted','تم حذف الفرصة'));leadDraft=null;go('leads')}).catch(()=>toast(L('Could not delete.','تعذّر الحذف.')));}
 
 function lOverview(l,ed){return `<div class="grid g2"><div class="card"><h3 class="h3s">${L('Client details','بيانات العميل')}</h3>
-  ${fld(l,'org',L('Client / organisation name','اسم العميل / الجهة')+' *',ed)}${fld(l,'dept',L('Department / sector','الإدارة / القطاع'),ed)}
+  ${orgField(l,ed)}${fld(l,'dept',L('Department / sector','الإدارة / القطاع'),ed)}
   <div class="grid g2" style="gap:12px">${fld(l,'sector',L('Industry','المجال'),ed,'text',L('Government, banking…','حكومي، مصرفي…'))}${fld(l,'city',L('City','المدينة'),ed)}</div>
-  <div class="grid g2" style="gap:12px">${fld(l,'website',L('Website','الموقع الإلكتروني'),ed)}${fld(l,'source',L('Lead source','مصدر الفرصة'),ed,'text',L('Referral, event, tender…','ترشيح، فعالية، منافسة…'))}</div></div>
-  <div class="card"><h3 class="h3s">${L('Progress','التقدم')}</h3>
+  <div class="grid g2" style="gap:12px">${fld(l,'website',L('Website','الموقع الإلكتروني'),ed)}${sourceField(l,ed)}</div>${needField(l,ed)}</div>
+  <div class="card"><h3 class="h3s">${L('Progress','التقدم')}</h3>${qualPanel(l,ed)}
   <div class="grid g2" style="gap:12px">${ownerField(l,ed)}<div class="field"><label>${L('Deal value (SAR)','قيمة الصفقة (ر.س)')}</label>${ed?`<input class="txt" type="number" min="0" step="1000" value="${leadVal(l)||''}" placeholder="0" oninput="leadDraft.valueNum=this.value===''?'':+this.value">`:`<div class="ro">${leadHasVal(l)?sar(leadVal(l)):L("Not set","غير محددة")}</div>`}</div></div>
   <div class="grid g2" style="gap:12px">${fld(l,'closeDate',L('Expected close date','تاريخ الإغلاق المتوقع'),ed,'date')}<div class="field"><label>${L('Win probability (%)','احتمالية الفوز (%)')}</label>${ed&&!['won','lost'].includes(l.stage)?`<input class="txt" type="number" min="0" max="100" value="${leadProb(l)}" oninput="leadDraft.prob=this.value===''?'':Math.max(0,Math.min(100,+this.value))"><small class="muted">${L('Stage default','الافتراضي للمرحلة')}: ${STAGE_PROB[l.stage]}%</small>`:`<div class="ro">${leadProb(l)}%</div>`}</div></div>
   ${leadNextPanel(l,ed)}${fld(l,'nextStep',L('Next step','الخطوة التالية'),ed)}${fld(l,'nextDate',L('Next step date','تاريخ الخطوة التالية'),ed,'date')}${fld(l,'notes',L('Notes','ملاحظات'),ed,'area')}</div></div>${saveBar(ed,isNew()?L('Create lead','إنشاء الفرصة'):'')}`}
@@ -292,7 +293,7 @@ async function dlScope(){const l=leadDraft,S=l.scope;
 /* ---- Meeting prep pack (built from the lead's products) ---- */
 const KW={hr:['hr','human','chro','people','talent','recruit','موارد','بشرية','توظيف','استقطاب','مواهب'],it:['cio','cto','it ','technology','digital','ciso','security','تقنية','رقمي','أمن'],proc:['procure','purchas','contract','مشتريات','عقود'],exec:['ceo','secretary','general manager','gm','owner','president','minister','deputy','وكيل','مدير عام','رئيس','أمين'],fin:['cfo','finance','financial','مالية','مالي'],strat:['strategy','pmo','transformation','planning','استراتيج','تخطيط','تحول'],ops:['operation','عمليات','تشغيل'],data:['data','بيانات'],cx:['customer','experience','beneficiar','عملاء','تجربة','مستفيد'],mgr:['manager','head','director','lead','مدير','رئيس قسم']};
 const kwOf=t=>{t=' '+String(t||'').toLowerCase()+' ';return Object.keys(KW).filter(k=>KW[k].some(w=>/^[a-z ]+$/.test(w)?new RegExp('(^|[^a-z])'+w.trim()).test(t):t.includes(w)))};
-const GOALS={new:['Qualify interest and book a discovery meeting','تأهيل الاهتمام وحجز اجتماع استكشاف'],contacted:['Book a discovery meeting with the right people','حجز اجتماع استكشاف مع الأشخاص المناسبين'],discovery:['Confirm the pain, the decision maker, budget and timeline','تأكيد المشكلة وصاحب القرار والميزانية والتوقيت'],demo:['Show the 3 benefits that match their pains and agree the next step','عرض 3 فوائد تطابق مشكلاتهم والاتفاق على الخطوة التالية'],scope:['Agree the Scope & Vision document and the delivery timeline','الاتفاق على وثيقة النطاق والرؤية والجدول الزمني'],proposal:['Walk through the proposal and handle objections','استعراض العرض والتعامل مع الاعتراضات'],negotiation:['Close open terms and agree the signature date','إغلاق البنود المفتوحة والاتفاق على موعد التوقيع'],won:['Kick-off and handover to delivery','بدء المشروع والتسليم لفريق التنفيذ'],lost:['Learn why and keep the relationship','فهم السبب والحفاظ على العلاقة']};
+const GOALS={new:['Qualify interest and book a discovery meeting','تأهيل الاهتمام وحجز اجتماع استكشاف'],contacted:['Decide go, hold or no-bid, with the reason and the next step','قرّر: نكمل أو نوقف مؤقتاً أو لا نقدّم، مع السبب والخطوة التالية'],discovery:['Confirm the pain, the decision maker, budget and timeline','تأكيد المشكلة وصاحب القرار والميزانية والتوقيت'],demo:['Show the 3 benefits that match their pains and agree the next step','عرض 3 فوائد تطابق مشكلاتهم والاتفاق على الخطوة التالية'],scope:['Agree the Scope & Vision document and the delivery timeline','الاتفاق على وثيقة النطاق والرؤية والجدول الزمني'],proposal:['Walk through the proposal and handle objections','استعراض العرض والتعامل مع الاعتراضات'],negotiation:['Close open terms and agree the signature date','إغلاق البنود المفتوحة والاتفاق على موعد التوقيع'],won:['Kick-off and handover to delivery','بدء المشروع والتسليم لفريق التنفيذ'],lost:['Learn why and keep the relationship','فهم السبب والحفاظ على العلاقة']};
 function lPrep(l){
   const prods=l.products.map(id=>PRODUCTS.find(p=>p.id===id)).filter(Boolean);
   if(!prods.length)return `<div class="empty">${L('Select the products this client needs (Products tab) and the meeting prep pack builds itself.','اختر المنتجات التي يحتاجها العميل (تبويب المنتجات) وسيُنشأ ملف تحضير الاجتماع تلقائياً.')}</div>`;
@@ -402,3 +403,49 @@ function prepToggle(pid,q,on){if(!canEditLeads())return;const upd=l=>{l.prep=l.p
 function salesStageHistory(l,e){const isN=a=>/^(Stage changed|تغيّرت المرحلة)/.test((a&&a.text)||'');const leg=((e&&e.legacyStageNotes)||[]).map(n=>({d:n.d||'',text:n.text||''}));
   const seen=new Set(leg.map(n=>n.d+'|'+n.text)),extra=(l.activities||[]).filter(isN).map(a=>({d:a.d||'',text:a.text||'',since:true})).filter(n=>!seen.has(n.d+'|'+n.text));
   return [...extra,...leg].sort((a,b)=>String(b.d).localeCompare(String(a.d)))}
+
+/* ===== Journey phase 1: qualification, sales status, source, need, linking to an existing client ===== */
+const LEAD_SOURCES=[['direct','Direct relationship','علاقة مباشرة'],['referral','Referral','إحالة'],['etimad','Etimad tender','منافسة اعتماد'],['other','Other','أخرى']];
+const SALES_ST={open:['Open','مفتوحة','#6B009D'],onhold:['On hold','معلّقة','#E0A13A'],nobid:['No-bid','لن نقدّم','#6E6A7C'],won:['Won','تم الفوز','#1FA27A'],lost:['Lost','لم تنجح','#C0392B']};
+const salesStatus=l=>['won','lost'].includes(l.stage)?l.stage:(l.salesStatus||'open');
+const leadOpen=l=>!['won','lost'].includes(l.stage)&&salesStatus(l)!=='nobid';
+const salesPill=l=>{const k=salesStatus(l),v=SALES_ST[k];return k==='open'?'':`<span class="spill" style="--c:${v[2]}">${L(v[0],v[1])}${k==='onhold'&&l.qual&&l.qual.reviewDate?' · '+L('review','مراجعة')+' '+esc(l.qual.reviewDate):''}</span>`};
+function sourceField(l,ed){const k=l.sourceType||'',lab=L('Lead source','مصدر الفرصة');
+  if(!ed){const v=LEAD_SOURCES.find(x=>x[0]===k);return `<div class="field"><label>${lab}</label><div class="ro">${v?L(v[1],v[2]):''}${l.source?(v?' — ':'')+esc(l.source):(v?'':'—')}</div></div>`}
+  return `<div class="field"><label>${lab}${isNew()?' *':''}</label><select class="txt" onchange="leadDraft.sourceType=this.value"><option value="">${L('— choose —','— اختر —')}</option>${LEAD_SOURCES.map(x=>`<option value="${x[0]}" ${x[0]===k?'selected':''}>${L(x[1],x[2])}</option>`).join('')}</select><input class="txt" style="margin-top:6px" value="${esc(l.source||'')}" placeholder="${L('Detail (referred by, tender number…)','تفاصيل (من أحال، رقم المنافسة…)')}" oninput="leadDraft.source=this.value"></div>`}
+function needField(l,ed){const lab=L('What is needed, in brief','المطلوب باختصار');
+  return ed?`<div class="field"><label>${lab}${isNew()?' *':''}</label><textarea class="txt" rows="2" oninput="leadDraft.need=this.value">${esc(l.need||'')}</textarea></div>`:(l.need?`<div class="field"><label>${lab}</label><div class="ro" style="white-space:pre-wrap">${esc(l.need)}</div></div>`:'')}
+/* same client typed again → join its account instead of creating a second one */
+function accMatch(name){if(typeof ACC==='undefined'||!name)return null;const n=ownNorm(name);if(n.length<3)return null;return Object.values(ACC).find(a=>ownNorm(a.name)===n)||null}
+function orgField(l,ed){const lab=L('Client / organisation name','اسم العميل / الجهة')+' *';
+  if(!ed)return `<div class="field"><label>${lab}</label><div class="ro">${esc(l.org||'—')}</div></div>`;
+  const hasEng=typeof ENG!=='undefined'&&ENG[l.id],m=!hasEng&&accMatch(l.org);
+  return `<div class="field"><label>${lab}</label><input class="txt" list="accNames" value="${esc(l.org||'')}" oninput="leadDraft.org=this.value;const m=accMatch(this.value),h=document.getElementById('orgHint');if(h)h.innerHTML=m&&!(typeof ENG!=='undefined'&&ENG[leadDraft.id])?orgHintTxt(m):''"><datalist id="accNames">${typeof ACC!=='undefined'?Object.values(ACC).map(a=>`<option value="${esc(a.name)}">`).join(''):''}</datalist><small id="orgHint" class="muted">${m?orgHintTxt(m):''}</small></div>`}
+const orgHintTxt=a=>`🔗 ${L('Existing client — this opportunity will be added to its account','عميل موجود — ستُضاف هذه الفرصة إلى حسابه')}: <b>${esc(a.name)}</b> (${accEngs(a.id).length} ${L('engagement(s)','ارتباط')})`;
+/* qualification decision: go, hold (review date) or no-bid, with a reason; missing conditions become actions */
+function qualPanel(l,ed){if(['won','lost'].includes(l.stage))return '';const q=l.qual,st=salesStatus(l);
+  const can=ed||canEditLeads(),warn=!isNew()&&leadOpen(l)&&(!(l.owner||'').trim()||!withNext(l).nextDate);
+  return `${warn?`<div class="note-warn small" style="margin-bottom:10px">⚠ ${L('A lead needs an owner and a first dated action.','تحتاج الفرصة إلى مسؤول وإجراء أول بتاريخ.')}</div>`:''}
+  <div class="card" style="background:var(--soft);margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><b>${L('Qualification decision','قرار التأهيل')}</b>${salesPill(l)}</div>
+  ${q?`<div class="small" style="margin-top:6px">${q.decision==='go'?'✓ '+L('Go','نكمل'):q.decision==='hold'?'⏸ '+L('Hold','إيقاف مؤقت'):'✕ '+L('No-bid','لن نقدّم')} — ${esc(q.reason)} <span class="muted">· ${esc(q.by||'')} · ${esc(String(q.at||'').slice(0,10))}</span>${q.conditions&&q.conditions.length?`<div class="muted">${L('Missing conditions sent to the action tracker','شروط ناقصة أُرسلت إلى متتبع الإجراءات')}: ${q.conditions.map(esc).join(' · ')}</div>`:''}</div>`:`<div class="small muted" style="margin-top:6px">${L('Not decided yet. A tender can be qualified from its documents without a contact.','لم يُتخذ القرار بعد. يمكن تأهيل منافسة من وثائقها دون جهة اتصال.')}</div>`}
+  ${can&&!isNew()?`<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn sm" onclick="qualForm('go')">✓ ${L('Go','نكمل')}</button><button class="btn sm" onclick="qualForm('hold')">⏸ ${L('Hold','إيقاف مؤقت')}</button><button class="btn sm" onclick="qualForm('nobid')">✕ ${L('No-bid','لن نقدّم')}</button>${st!=='open'?`<button class="btn sm" onclick="qualForm('reopen')">↺ ${L('Reopen','إعادة فتح')}</button>`:''}</div>`:''}</div>`}
+function qualForm(dec){const l=leadDraft,T={go:L('Go: continue with this opportunity','نكمل في هذه الفرصة'),hold:L('Hold: pause and review later','إيقاف مؤقت ومراجعة لاحقاً'),nobid:L('No-bid: we will not submit','لن نقدّم'),reopen:L('Reopen the opportunity','إعادة فتح الفرصة')};
+  $('#mt').textContent=T[dec];
+  $('#mb').innerHTML=`<div class="field"><label>${L('Reason','السبب')} *</label><textarea class="txt" id="qf_r" rows="3"></textarea></div>
+   ${dec==='hold'?`<div class="field"><label>${L('Review date','تاريخ المراجعة')} *</label><input class="txt" type="date" id="qf_d" value="${dAdd(30)}"></div>`:''}
+   ${dec==='go'||dec==='hold'?`<div class="field"><label>${L('Missing conditions (optional) — each becomes an action with an owner and a date','شروط ناقصة (اختياري) — يصبح كل منها إجراءً بمسؤول وتاريخ')}</label><div id="qf_c"></div><button class="btn sm" onclick="qfAdd()">＋ ${L('Condition','شرط')}</button></div>`:''}
+   <div class="savebar"><button class="btn primary" onclick="qualSave('${dec}')">💾 ${L('Save decision','حفظ القرار')}</button></div>`;
+  window._qfN=0;$('#modal').classList.add('show')}
+function qfAdd(){const i=window._qfN++;const d=document.createElement('div');d.className='na-row';d.innerHTML=`<input class="txt" id="qc_t${i}" placeholder="${L('What is missing','ما الناقص')}">${ownerInput('qc_o'+i,leadDraft.owner||'')}<input class="txt" type="date" id="qc_d${i}" value="${dAdd(7)}">`;$('#qf_c').appendChild(d)}
+async function qualSave(dec){const l=leadDraft,r=$('#qf_r').value.trim();if(!r)return toast(L('Write the reason.','اكتب السبب.'));
+  const rd=dec==='hold'?$('#qf_d').value:'';if(dec==='hold'&&!rd)return toast(L('Choose a review date.','اختر تاريخ المراجعة.'));
+  const conds=[];for(let i=0;i<(window._qfN||0);i++){const t=($('#qc_t'+i)||{}).value;if(t&&t.trim())conds.push({t:t.trim(),o:$('#qc_o'+i).value.trim(),d:$('#qc_d'+i).value})}
+  const from=salesStatus(l);
+  l.qual={decision:dec==='reopen'?(l.qual&&l.qual.decision)||'go':dec,reason:r,reviewDate:rd,conditions:conds.map(c=>c.t),by:(ME&&(ME.name||ME.email))||'',at:new Date().toISOString()};
+  l.salesStatus=dec==='hold'?'onhold':dec==='nobid'?'nobid':'open';
+  const lbl2={go:L('Qualified: go','التأهيل: نكمل'),hold:L('Put on hold','تم الإيقاف المؤقت'),nobid:L('No-bid','لن نقدّم'),reopen:L('Reopened','أعيد الفتح')}[dec];
+  l.activities.unshift({d:todayStr(),type:'note',text:`${lbl2}: ${r}${rd?' · '+L('review','مراجعة')+' '+rd:''}`});
+  if(dec==='go'&&['new','contacted'].includes(l.stage)){const f=l.stage;l.stage='discovery';l.activities.unshift({d:todayStr(),type:'note',text:`${L('Stage changed','تغيّرت المرحلة')}: ${stageName(f)} → ${stageName('discovery')}`})}
+  closeModal();await saveLead(l);
+  if(conds.length&&typeof ENG!=='undefined'&&ENG[l.id]&&typeof actionCreate==='function'){for(const c of conds){try{if(!findDup(l.id,c.t))await actionCreate({engagementId:l.id,title:c.t,ownerName:c.o,team:'presales',due:c.d,priority:'high',source:'internal',origin:'lead',description:L('Missing qualification condition','شرط تأهيل ناقص')})}catch(e){}}}
+  toast(L('Decision saved','تم حفظ القرار'));render()}

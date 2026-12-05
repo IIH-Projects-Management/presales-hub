@@ -85,8 +85,13 @@ async function syncEngFromLead(l){if(!['leadership','lead'].includes(realRole)||
   const e=ENG[l.id],aid=e?e.accountId:MIG_ACCT(l);
   if(!e){/* older leads are left for the validated migration; only a lead created in the last day is set up here */if(!l.createdAt||Date.now()-Date.parse(l.createdAt)>864e5)return;
     const p=migPlanLead(l,null,nowIso());delete p.acc.migrationBatch;delete p.eng.migrationBatch;p.acc.createdAt=p.acc.createdAt||nowIso();p.eng.createdAt=p.eng.createdAt||nowIso();p.acc.createdBy=p.eng.createdBy=ME.id;
+    /* the same client already has an account: add this opportunity to it instead of creating a second account */
+    const ex=typeof accMatch==='function'?accMatch(l.org):null;
+    if(ex){p.eng.accountId=ex.id;const n=clone(ex);const have=new Set((n.stakeholders||[]).map(x=>ownNorm(x.name)));
+      p.acc.stakeholders.forEach(c=>{if(!have.has(ownNorm(c.name)))(n.stakeholders=n.stakeholders||[]).push(c);else{const x=n.stakeholders.find(y=>ownNorm(y.name)===ownNorm(c.name));x.engagementIds=[...new Set([...(x.engagementIds||[]),l.id])]}});
+      await saveAcc(n);await saveEng(p.eng);audit('engagement',l.id,L('New opportunity added to the existing client account','أُضيفت فرصة جديدة إلى حساب العميل الموجود'),[],{accountId:ex.id,engagementId:l.id});return}
     if(!ACC[aid])await saveAcc(p.acc);await saveEng(p.eng);audit('engagement',l.id,L('Created with the lead','أُنشئ مع الفرصة'),[],{accountId:aid,engagementId:l.id});return}
-  const a=ACC[aid];if(!a)return;const n=clone(a);let ch=[];[['org','name'],['dept','dept'],['sector','sector'],['city','city'],['website','website']].forEach(([lk,ak])=>{if((l[lk]||'')&&(l[lk]||'')!==(n[ak]||'')){ch.push([ak,n[ak],l[lk]]);n[ak]=l[lk]}});
-  if(ch.length){await saveAcc(n);audit('account',aid,L('Client details synced from the lead','مزامنة بيانات العميل من الفرصة'),ch,{accountId:aid})}
+  const a=ACC[aid];if(!a)return;if(a.leadId&&a.leadId!==l.id){/* shared account: client details belong to the account, not to one of its leads */}else{const n=clone(a);let ch=[];[['org','name'],['dept','dept'],['sector','sector'],['city','city'],['website','website']].forEach(([lk,ak])=>{if((l[lk]||'')&&(l[lk]||'')!==(n[ak]||'')){ch.push([ak,n[ak],l[lk]]);n[ak]=l[lk]}});
+  if(ch.length){await saveAcc(n);audit('account',aid,L('Client details synced from the lead','مزامنة بيانات العميل من الفرصة'),ch,{accountId:aid})}}
   const pr=[...new Set([...(e.products||[]),...(l.products||[])])];if(pr.length!==(e.products||[]).length){const m=clone(e);m.products=pr;await saveEng(m)}
 }catch(err){console.warn('engagement sync',err)}}

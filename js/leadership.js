@@ -8,7 +8,7 @@ function execNotes(){try{return JSON.parse(localStorage.getItem(EXEC_NOTE_KEY)||
 function setExecNote(k,v){const n=execNotes();n[k]=v;try{localStorage.setItem(EXEC_NOTE_KEY,JSON.stringify(n))}catch(e){}}
 const dAdd=(days)=>{const d=new Date(Date.now()+days*864e5);return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 const fmtDate=s=>{if(!s)return '';const d=new Date(String(s).slice(0,10)+'T12:00:00');return d.toLocaleDateString(lang==='ar'?'ar-SA-u-ca-gregory-nu-latn':'en-GB',{day:'numeric',month:'short',year:'numeric'})};
-const isOpen=l=>!['won','lost'].includes(l.stage);
+const isOpen=l=>typeof leadOpen==='function'?leadOpen(l):!['won','lost'].includes(l.stage);
 const pName=id=>{const p=PRODUCTS.find(x=>x.id===id);return p?p.name:id};
 const ACT_ICON={call:'📞',meeting:'👥',email:'✉',demo:'▶',note:'📝'};
 

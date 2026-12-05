@@ -1,21 +1,23 @@
-IIH Presales Hub v4.4.1: all changes in one upload (replaces the v4.4.0 zip)
+IIH Presales Hub v4.5.0: opportunity journey, phase 1 part 1
 
 Database rules: no change, nothing to do in Firebase.
 
-UPLOAD the contents of UPLOAD_TO_GITHUB to the repository ROOT, keeping the folders,
-replacing existing files:
+Upload to the repository ROOT, replacing:
   index.html
-  js/app.js  js/boot.js  js/leads.js  js/leadership.js
-  js/engage.js  js/engage-reg.js  js/engage-mig.js  js/guide.js
-  assets/guide/hub-walkthrough.mp4
-Commit, wait a minute, press Ctrl+Shift+R. The access tooltip shows v4.4.1.
+  js/app.js  js/leads.js  js/leadership.js  js/engage-mig.js  js/guide.js
+Commit, wait a minute, press Ctrl+Shift+R. The access tooltip shows v4.5.0.
+(Requires v4.4.1, which is live.)
 
-New in v4.4.1
-- Meeting prep: each tick is saved immediately, with a status next to the questions
-  ("Saving…", then "Saved", or "Not saved" if it failed). The browser warns before
-  leaving or refreshing while a save is still running.
-- Migration validation: checks that every record copied from the lead still matches it,
-  in the same order. Records added to the lead after the migration (for example later
-  stage changes) no longer count as a failure; they are listed as information.
-- Sales stage history on the lead and in the engagement timeline now also shows stage
-  changes made on the lead after the migration.
+What changed
+- Stage 2 is now called "Qualification" (was "Contacted"); past history keeps its wording.
+- New lead: source is a fixed choice (direct relationship, referral, Etimad tender, other)
+  with a detail line; "What is needed, in brief" added. Both are required for new leads only.
+- Typing a client that already has an account shows "Existing client"; the new lead joins
+  that account instead of creating a second one. Renaming that lead does not rename the account.
+- Qualification decision on every open lead: Go, Hold (with a review date) or No-bid, each
+  with a reason; Reopen undoes hold or no-bid. Missing conditions become actions with an
+  owner and a date, and show as the lead's next step. Go on a lead in Qualification moves it
+  to Discovery.
+- Sales status shown on the lead and in the list (On hold, No-bid). No-bid leads leave the
+  open pipeline and the leadership counts.
+- A lead without an owner or a dated first action shows a reminder.
