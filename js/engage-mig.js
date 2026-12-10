@@ -92,6 +92,7 @@ async function syncEngFromLead(l){if(!['leadership','lead'].includes(realRole)||
       await saveAcc(n);await saveEng(p.eng);audit('engagement',l.id,L('New opportunity added to the existing client account','أُضيفت فرصة جديدة إلى حساب العميل الموجود'),[],{accountId:ex.id,engagementId:l.id});return}
     if(!ACC[aid])await saveAcc(p.acc);await saveEng(p.eng);audit('engagement',l.id,L('Created with the lead','أُنشئ مع الفرصة'),[],{accountId:aid,engagementId:l.id});return}
   const a=ACC[aid];if(!a)return;if(a.leadId&&a.leadId!==l.id){/* shared account: client details belong to the account, not to one of its leads */}else{const n=clone(a);let ch=[];[['org','name'],['dept','dept'],['sector','sector'],['city','city'],['website','website']].forEach(([lk,ak])=>{if((l[lk]||'')&&(l[lk]||'')!==(n[ak]||'')){ch.push([ak,n[ak],l[lk]]);n[ak]=l[lk]}});
+  if(l.profile&&JSON.stringify(l.profile)!==JSON.stringify(n.profile||null)){ch.push(['profile','','']);n.profile=JSON.parse(JSON.stringify(l.profile))}
   if(ch.length){await saveAcc(n);audit('account',aid,L('Client details synced from the lead','مزامنة بيانات العميل من الفرصة'),ch,{accountId:aid})}}
   const pr=[...new Set([...(e.products||[]),...(l.products||[])])];if(pr.length!==(e.products||[]).length){const m=clone(e);m.products=pr;await saveEng(m)}
 }catch(err){console.warn('engagement sync',err)}}

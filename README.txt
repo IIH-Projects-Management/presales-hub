@@ -1,23 +1,28 @@
-IIH Presales Hub v4.6.0: Help centre (how to use the platform), in English and Arabic
-(includes v4.5.0: qualification, lead source, joining existing client accounts)
+IIH Presales Hub — v4.9.0
+=========================
+The live site is on v4.6.0. This ONE package brings it to v4.9.0 and replaces IIH_Hub_v4.7.0.zip and
+IIH_Hub_v4.8.0.zip (you do not need to upload those).
 
-Database rules: no change, nothing to do in Firebase.
+Upload: drag the CONTENTS of UPLOAD_TO_GITHUB into the root of IIH-Projects-Management/presales-hub
+(keep the js/ and docs/ folders; js/opps.js is a NEW file), commit, wait ~1 minute, hard-refresh
+(Ctrl+Shift+R). The version should read 4.9.0.
 
-UPLOAD the contents of UPLOAD_TO_GITHUB to the repository ROOT, keeping the folders:
-  index.html
-  js/app.js  js/leads.js  js/leadership.js  js/engage-mig.js  js/guide.js
-  js/help.js                         NEW
-  assets/help/en/*.jpg  assets/help/ar/*.jpg   NEW (screenshots, 2 folders)
-In GitHub: Add file > Upload files, drag the "js" and "assets" folders and index.html
-so the folder paths stay the same. Commit, wait a minute, press Ctrl+Shift+R.
-The access tooltip shows v4.6.0.
+New in 4.9.0 (lead registration)
+  - Opportunities tab on every lead: opportunity register (code, name and need in AR/EN, solution type,
+    roadmap phase, goals, products, value, status), client goals, roadmap phases, first-meeting date,
+    documents on file. Total value with "Use as deal value".
+  - Timeline items link to the register by code; renaming a code updates linked items.
+  - "Update Scope & Vision from this register" rewrites In scope + Strategic objectives in both languages.
+  - Client profile on the Overview tab (official names AR/EN, founded, branches, size, accreditations);
+    copied to the client account and shown on the account page.
+  - A lead cannot move to Scope & Vision / Proposal / Negotiation / Won without a client contact;
+    a warning shows on leads already there without one.
+  - Leadership: "Add product" on the Products home page now saves (as Draft). Drafts are left out of the
+    showcase export.
+  - Help centre: new articles "Opportunities, goals, roadmap and documents" and "Adding a new product".
+From 4.8.0: Scope & Vision kept in Arabic and English. From 4.7.0: Integrations section, product documents.
 
-Where to find it: Platform guide tab > Help centre (top of the page).
-- Start here: one card per role with a typical day and the articles to read in order.
-- All topics by area: 27 articles (getting started, products, leads, client engagements,
-  actions and commitments, registers and history, leadership, administration).
-- Each article: summary, flow, screenshot (click to enlarge), steps, options table, tips,
-  related articles, and Next.
-- Search box finds articles in English or Arabic.
-- Every article has its own link (#help-<topic>) to share with colleagues.
-The screenshots show invented demonstration data only.
+Files: index.html; js/app.js, catalog.js, prodedit.js, help.js, leads.js, opps.js (new), engage.js,
+engage-mig.js; docs/MAPE-HASSAD-Integration-Sales-Demo-Guide.pdf
+
+Firebase rules: NO change. Do not re-publish rules.
