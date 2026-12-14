@@ -112,7 +112,7 @@ const HELP_ARTS=[
   [H('Products','المنتجات'),H('Which IIH products this opportunity is about','منتجات IIH التي تخص هذه الفرصة')],
   [H('Opportunities','الفرص'),H('The opportunity register, client goals, roadmap phases, first meeting and documents on file','سجل الفرص وأهداف العميل ومراحل خارطة الطريق وأول اجتماع والوثائق المحفوظة')],
   [H('Meeting prep','تحضير الاجتماع'),H('A brief built from the lead: goal, who is in the room, pitch, questions, objections, demo path','موجز مبني من الفرصة: الهدف ومن في الاجتماع والعرض والأسئلة والاعتراضات ومسار العرض')],
-  [H('Delivery timeline','الجدول الزمني للتنفيذ'),H('Phases and items with weeks; Download Excel (AR + EN)','المراحل والبنود بالأسابيع؛ تنزيل Excel بالعربية والإنجليزية')],
+  [H('Delivery timeline','الجدول الزمني للتنفيذ'),H('Phases and items with weeks. Edit a phase to set its start and end dates; its items can move with the new start, and items outside the dates are flagged. Download Excel (AR + EN)','المراحل والبنود بالأسابيع. عدّل المرحلة لتحديد تاريخي بدايتها ونهايتها؛ يمكن نقل بنودها مع البداية الجديدة، وتُنبَّه البنود الواقعة خارج التواريخ. تنزيل Excel (عربي + إنجليزي)')],
   [H('Scope & Vision','النطاق والرؤية'),H('The IIH scope document; Download Word','وثيقة النطاق من IIH؛ تنزيل Word')],
   [H('Activity','سجل النشاط'),H('Every interaction and the sales stage history','كل تواصل وسجل مراحل البيع')]]},
  see:['lead-prep','lead-scope','lead-next']},

@@ -118,6 +118,11 @@ function timelineRows(tl,lg){
       const item={kind:'item',id:it.id,code:it.opp,name:pick(it,'name'),type:it.type,products:it.products,notes:it.notes,sw:s,dur:t,startD:start+7*s*DAY,end:start+(7*(s+t)-3)*DAY};out.push(item);inner.push(item);
       let w=s;durs.forEach((d,i)=>{out.push({kind:'stage',stage:i,sw:w,dur:d,startD:start+7*w*DAY,end:start+(7*(w+d)-3)*DAY,parent:item});w+=d});});
     if(inner.length){phRow.sw=Math.min(...inner.map(x=>x.sw));const e=Math.max(...inner.map(x=>x.sw+x.dur));phRow.dur=e-phRow.sw;phRow.startD=start+7*phRow.sw*DAY;phRow.end=start+(7*e-3)*DAY}else{phRow.sw=0;phRow.dur=0;phRow.startD=start;phRow.end=start}
+    /* Dates typed on the phase (v4.10.0) replace the dates worked out from its items */
+    if(ph.start){const t=new Date(ph.start+'T00:00:00').getTime();phRow.startD=t;phRow.sw=Math.max(0,Math.floor((t-start)/(7*DAY)));phRow.fixedStart=true}
+    if(ph.end){phRow.end=new Date(ph.end+'T00:00:00').getTime();phRow.fixedEnd=true}
+    if(ph.start||ph.end){if(phRow.end<phRow.startD)phRow.end=phRow.startD;phRow.dur=Math.max(1,Math.ceil((phRow.end-start)/(7*DAY))-phRow.sw)}
+    phRow.early=ph.start?inner.filter(x=>x.startD<phRow.startD).map(x=>x.code):[];phRow.late=ph.end?inner.filter(x=>x.end>phRow.end).map(x=>x.code):[];
   });
   return out;
 }

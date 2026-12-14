@@ -188,7 +188,11 @@ function lTimeline(l,ed){
     <div class="field" style="margin:0"><label>${L('Client name in the title (English)','اسم العميل في العنوان (إنجليزي)')}</label><input class="txt" dir="ltr" value="${esc(tl.titleEn)}" oninput="leadDraft.timeline.titleEn=this.value"></div></div>
     <div class="savebar"><button class="btn" onclick="phaseForm()">＋ ${L('Add phase','إضافة مرحلة')}</button><button class="btn" onclick="tlFromProducts()">⚡ ${L('Draft from selected products','مسودة من المنتجات المختارة')}</button><span style="flex:1"></span><button class="btn primary" onclick="commitLead(L('Timeline saved','تم حفظ الجدول الزمني'))">💾 ${L('Save timeline','حفظ الجدول الزمني')}</button></div>`
    :`<div class="tl-sum" style="margin:0"><span>${L('Version','الإصدار')}: <b>${esc(tl.version)}</b></span><span>${esc(lang==='ar'?tl.titleAr:tl.titleEn)}</span></div>`}</div>`;
-  const phases=tl.phases.map((ph,pi)=>`<div class="card tl-phase"><div class="tl-ph-hd"><span class="ph-badge">${pi+1}</span><div style="flex:1"><b>${esc(lang==='ar'?(ph.nameAr||ph.nameEn):(ph.nameEn||ph.nameAr))||L('Phase','مرحلة')+' '+(pi+1)}</b><div class="small muted">${esc(lang==='ar'?ph.nameEn:ph.nameAr)}</div></div>
+  const phRows=rows.filter(r=>r.kind==='phase');
+  const phDates=(ph,r)=>{if(!r||(!ph.items.length&&!ph.start&&!ph.end))return '';const w=[];
+    if(r.early.length)w.push(L('Starts before the phase start','يبدأ قبل بداية المرحلة')+': '+r.early.join(', '));if(r.late.length)w.push(L('Ends after the phase end','ينتهي بعد نهاية المرحلة')+': '+r.late.join(', '));
+    return `<div class="small" style="margin-top:2px">📅 ${fmtD(r.startD)} – ${fmtD(r.end)}${r.fixedStart||r.fixedEnd?` <span class="pill" title="${L('Dates typed on the phase','تواريخ مُدخلة على المرحلة')}">${L('Set dates','تواريخ محددة')}</span>`:''}</div>${w.map(x=>`<div class="small" style="color:#B23A3A">⚠ ${esc(x)}</div>`).join('')}`};
+  const phases=tl.phases.map((ph,pi)=>`<div class="card tl-phase"><div class="tl-ph-hd"><span class="ph-badge">${pi+1}</span><div style="flex:1"><b>${esc(lang==='ar'?(ph.nameAr||ph.nameEn):(ph.nameEn||ph.nameAr))||L('Phase','مرحلة')+' '+(pi+1)}</b><div class="small muted">${esc(lang==='ar'?ph.nameEn:ph.nameAr)}</div>${phDates(ph,phRows[pi])}</div>
      ${ed?`<button class="btn mini" onclick="phaseForm(${pi})">✎ ${L('Edit','تعديل')}</button><button class="btn mini" onclick="if(leadDraft.timeline.phases[${pi}].items.length&&!window._cfm${pi}){window._cfm${pi}=1;toast(L('Click again to delete the phase and its items','اضغط مرة أخرى لحذف المرحلة وبنودها'));return}leadDraft.timeline.phases.splice(${pi},1);render()">🗑</button>`:''}</div>
     ${ph.items.length?ph.items.map((it,ii)=>{const r=itemRow(it.id);return `<div class="tl-item"><span class="opp">${esc(it.opp)}</span><div style="flex:1 1 220px;min-width:0"><b>${esc(r.name||L('(unnamed item)','(بند بلا اسم)'))}</b>
        <div class="small muted">${fmtD(r.startD)} → ${fmtD(r.end)} · ${r.dur} ${L('weeks','أسابيع')} · ${L('starts week','يبدأ الأسبوع')} ${r.sw}${it.startMode==='after'&&itemRow(it.after)?` (${L('after','بعد')} ${esc(itemRow(it.after).code)})`:''}</div>
@@ -210,8 +214,25 @@ function phaseForm(pi){const ph=pi!=null?leadDraft.timeline.phases[pi]:{nameAr:'
   window._ph={...ph};$('#mt').textContent=pi!=null?L('Edit phase','تعديل المرحلة'):L('Add phase','إضافة مرحلة');
   $('#mb').innerHTML=`<div class="field"><label>${L('Phase name (Arabic)','اسم المرحلة (عربي)')}</label><input class="txt" dir="rtl" value="${esc(_ph.nameAr||'')}" placeholder="المرحلة الأولى: الأساس" oninput="_ph.nameAr=this.value"></div>
    <div class="field"><label>${L('Phase name (English)','اسم المرحلة (إنجليزي)')}</label><input class="txt" dir="ltr" value="${esc(_ph.nameEn||'')}" placeholder="Phase 1: Foundation" oninput="_ph.nameEn=this.value"></div>
+   <div class="grid g2" style="gap:12px"><div class="field"><label>${L('Start date','تاريخ البداية')}</label><input class="txt" type="date" value="${esc(_ph.start||'')}" oninput="_ph.start=this.value"></div>
+    <div class="field"><label>${L('End date','تاريخ النهاية')}</label><input class="txt" type="date" value="${esc(_ph.end||'')}" oninput="_ph.end=this.value"></div></div>
+   <p class="small muted" style="margin-top:-4px">${L('Optional. Leave empty to take the dates from the items in the phase.','اختياري. اتركها فارغة لتؤخذ التواريخ من بنود المرحلة.')}</p>
+   ${pi!=null&&ph.items.length?`<label class="small" style="display:block;margin-bottom:12px"><input type="checkbox" id="phMove" checked> ${L('Move the items of this phase so they start on the new start date','نقل بنود هذه المرحلة لتبدأ في تاريخ البداية الجديد')}</label>`:''}
    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="closeModal()">${L('Cancel','إلغاء')}</button><button class="btn primary" onclick="savePhase(${pi!=null?pi:'null'})">${L('Save phase','حفظ المرحلة')}</button></div>`;$('#modal').classList.add('show');}
-function savePhase(pi){const tl=leadDraft.timeline;if(pi==null)tl.phases.push({id:'P'+Date.now().toString(36),nameAr:_ph.nameAr,nameEn:_ph.nameEn,items:[]});else{tl.phases[pi].nameAr=_ph.nameAr;tl.phases[pi].nameEn=_ph.nameEn}closeModal();render()}
+function savePhase(pi){const tl=leadDraft.timeline,s=_ph.start||'',e=_ph.end||'';
+  if(s&&e&&e<s){toast(L('The end date is before the start date.','تاريخ النهاية قبل تاريخ البداية.'));return}
+  if(s&&s<tl.start){toast(L('The phase starts before the project start date. Change the project start date first.','تبدأ المرحلة قبل تاريخ بداية المشروع. غيّر تاريخ بداية المشروع أولاً.'));return}
+  let moved=0;
+  if(pi==null)tl.phases.push({id:'P'+Date.now().toString(36),nameAr:_ph.nameAr,nameEn:_ph.nameEn,start:s,end:e,items:[]});
+  else{const ph=tl.phases[pi],mv=$('#phMove');
+    if(s&&s!==(ph.start||'')&&mv&&mv.checked&&ph.items.length){
+      /* items that start in a set week move; items that start right after another item keep following it */
+      const all=tl.phases.flatMap(p=>p.items),free=ph.items.filter(it=>it.startMode!=='after'||!all.some(x=>x.id===it.after&&x.id!==it.id));
+      if(free.length){const fid=new Set(free.map(i=>i.id)),rows=timelineRows(JSON.parse(JSON.stringify(tl))).filter(r=>r.kind==='item'&&fid.has(r.id));
+        const cur=Math.min(...rows.map(r=>r.sw)),to=Math.floor((new Date(s+'T00:00:00')-new Date(tl.start+'T00:00:00'))/(7*864e5)),d=to-cur;
+        if(d)free.forEach(it=>{const r=rows.find(x=>x.id===it.id);it.startMode='week';it.week=Math.max(0,r.sw+d);moved++})}}
+    Object.assign(ph,{nameAr:_ph.nameAr,nameEn:_ph.nameEn,start:s,end:e})}
+  closeModal();render();toast(moved?L(`Phase saved — ${moved} item(s) moved. Press Save timeline.`,`تم حفظ المرحلة — نُقل ${moved} بند. اضغط حفظ الجدول الزمني.`):L('Phase saved — press Save timeline.','تم حفظ المرحلة — اضغط حفظ الجدول الزمني.'))}
 function itemForm(pi,ii){const tl=leadDraft.timeline,all=tl.phases.flatMap(p=>p.items),nextOpp='Opp'+(new Set(all.map(i=>i.opp)).size+1);
   const it=ii!=null?JSON.parse(JSON.stringify(tl.phases[pi].items[ii])):{id:'I'+Date.now().toString(36),opp:nextOpp,nameAr:'',nameEn:'',products:[],type:'ready',startMode:all.length?'after':'week',after:all.length?all[all.length-1].id:'',week:0,durs:[1,1,2,1,1],notes:''};
   window._it=it;window._itPos=[pi,ii];$('#mt').textContent=ii!=null?L('Edit item','تعديل البند'):L('Add item','إضافة بند');
