@@ -327,7 +327,7 @@ function prepText(){const l=leadDraft,prods=l.products.map(id=>PRODUCTS.find(p=>
   if(lc(l).length)t+=`\nWHO IS IN THE ROOM\n`+lc(l).map(c=>`- ${c.name}${c.position?', '+c.position:''}`).join('\n')+'\n';
   prods.forEach(p=>{t+=`\n=== ${p.name} ===\n${p.notYet?'NOTE: '+p.notYet+'\n':''}Pitch: ${p.pitch}\n\n`+(()=>{const sel=prepSel(l,p.id),qs=sel.length?p.pains.filter(x=>sel.includes(x.q)):p.pains;return (sel.length?'Questions to ask:\n':'Discovery questions:\n')+qs.map((x,i)=>`${i+1}. ${x.q}`).join('\n')})()+`\n\nBenefits to lead with:\n`+p.features.slice(0,5).map(f=>`- ${f.b} (${f.f})`).join('\n');
     if(p.obj.length)t+=`\n\nObjections to expect:\n`+p.obj.slice(0,4).map(o=>`- ${o.o} → ${o.r}`).join('\n');t+='\n'});
-  return t;}
+  return plainTxt(t);}
 
 /* Once a lead has a client account, contacts and the activity log live there (single source of truth). */
 function leadEngPanel(l,tab){const e=ENG[l.id],a=(typeof ACC!=='undefined'&&e&&ACC[e.accountId])||null;

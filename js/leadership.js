@@ -99,7 +99,7 @@ function execEmailParts(){
   const html=`<div dir="${rtl?'rtl':'ltr'}" style="${S}text-align:${al};max-width:680px">
 <p style="${S}">${L('Dear all,','السادة الكرام،')}</p>
 <p style="${S}">${L(`Here is the presales progress as of ${fmtDate(D.today)}, covering the ${periodLabel()}.`,`فيما يلي تقدم أعمال ما قبل البيع حتى ${fmtDate(D.today)}، ويغطي ${periodLabel()}.`)}</p>
-${N.msg?`<p style="${S}background:#F5EEF9;border-${rtl?'right':'left'}:4px solid #6B009D;padding:10px 12px">${esc(N.msg).replace(/\n/g,'<br>')}</p>`:''}
+${N.msg?`<div style="${S}background:#F5EEF9;border-${rtl?'right':'left'}:4px solid #6B009D;padding:10px 12px">${fmtTxt(N.msg)}</div>`:''}
 ${h(L('Headline numbers','الأرقام الرئيسية'))}
 <table cellpadding="8" cellspacing="0" style="border-collapse:collapse;${S}"><tr>${kp.map(([t,v])=>`<td style="border:1px solid #E3DFEE;text-align:center;min-width:100px"><div style="font-size:12px;color:#6B6680">${t}</div><div style="font-size:18px;font-weight:700;color:#6B009D">${v}</div></td>`).join('')}</tr></table>
 ${h(L('Pipeline by stage','الفرص حسب المرحلة'))}
@@ -108,7 +108,7 @@ ${D.products.length?`${h(L('Demand by product','الطلب حسب المنتج')
 ${h(L('What moved','ما الذي تحرك')+' · '+periodLabel())}${ul(moved)}
 ${h(L('Top opportunities','أهم الفرص'))}${ul(D.top.slice(0,5).map(leadLine))}
 ${h(L('Needs attention','يحتاج إلى اهتمام'))}${ul(attn)}
-${asks.length?`${h(L('Decisions / support needed','القرارات / الدعم المطلوب'))}${ul(asks.map(esc))}`:''}
+${asks.length?`${h(L('Decisions / support needed','القرارات / الدعم المطلوب'))}${ul(asks.map(x=>inlTxt(stripBullet(x))))}`:''}
 ${h(L('Coming up (next 14 days)','القادم (خلال 14 يوماً)'))}${ul(D.upcoming.slice(0,6).map(l=>`${esc(l.nextDate)} — <b>${esc(l.org||'')}</b>: ${esc(l.nextStep||'')}`))}
 <p style="${S}margin-top:18px">${L('Full details are in the Presales Hub','التفاصيل الكاملة في مركز ما قبل البيع')}: <a href="${hub}#exec">${hub}#exec</a></p>
 <p style="${S}">${L('Best regards,','مع خالص التحية،')}<br>${esc(ME.name||ME.email)}</p></div>`;
@@ -197,7 +197,7 @@ async function execDeck(){
     K.forEach(([t,v,sb],i)=>darkCard(s,X(0.6+(i%2)*3.15,3.0),2.0+Math.floor(i/2)*2.45,3.0,2.25,t,v,sb,i===2?'7FE0BE':W));
     s.addShape(pptx.ShapeType.roundRect,{x:X(7.1,5.63),y:2.0,w:5.63,h:4.7,fill:{color:LI},line:{color:LI},rectRadius:0.12});
     s.addText(L('Highlights','أبرز النقاط'),T({x:X(7.4,5),y:2.2,w:5,h:0.45,fontSize:16,bold:true,fontFace:FB,color:V}));
-    const hl=[...(N.msg?N.msg.split('\n').filter(x=>x.trim()):[]),
+    const hl=[...(N.msg?N.msg.split('\n').filter(x=>x.trim()).map(x=>stripBullet(plainTxt(x))):[]),
       `${D.newP.length} ${L('new leads','فرص جديدة')}, ${D.wonP.length} ${L('won','فوز')}, ${D.lostP.length} ${L('lost','خسارة')} · ${periodLabel()}`,
       D.overdue.length?`${L('Overdue follow-ups','متابعات متأخرة')}: ${D.overdue.length}`:L('No overdue follow-ups','لا توجد متابعات متأخرة'),
       ...(D.top[0]?[`${L('Largest open opportunity','أكبر فرصة مفتوحة')}: ${D.top[0].org}${leadVal(D.top[0])?' ('+sar(leadVal(D.top[0]))+')':''}`]:[])];
@@ -230,7 +230,7 @@ async function execDeck(){
     // 7 Attention and decisions
     s=slide(L('Needs attention & decisions','ما يحتاج إلى اهتمام وقرارات'),L('Where leadership support can unblock progress','حيث يمكن لدعم القيادة تسريع التقدم'));
     const att=[...D.overdue.map(l=>`${L('Overdue','متأخرة')}: ${l.org} — ${l.nextStep||''} (${l.nextDate}, ${l.owner||L('unassigned','غير مسند')})`),...D.stale.filter(l=>!D.overdue.includes(l)).map(l=>`${L('No update for 14+ days','دون تحديث لأكثر من 14 يوماً')}: ${l.org}`),...D.noNext.map(l=>`${L('No next step','لا توجد خطوة تالية')}: ${l.org}`)].slice(0,8);
-    const asks=(N.ask||'').split('\n').map(x=>x.trim()).filter(Boolean);
+    const asks=(N.ask||'').split('\n').map(x=>stripBullet(plainTxt(x.trim()))).filter(Boolean);
     const box=(x,title,items,dark,emptyT)=>{x=X(x,5.98);s.addShape(pptx.ShapeType.roundRect,{x,y:1.95,w:5.98,h:4.85,fill:{color:dark?PN:LI},line:{color:dark?PN:LI},rectRadius:0.12});
       s.addImage({data:GS,x:x+0.3,y:2.2,w:0.7,h:0.05});
       s.addText(title,T({x:x+0.3,y:2.32,w:5.4,h:0.5,fontSize:17,bold:true,fontFace:FB,color:dark?W:V}));

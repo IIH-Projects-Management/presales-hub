@@ -21,7 +21,7 @@ const TPL_CACHE={};
 async function loadTpl(lang){if(!TPL_CACHE[lang]){const r=await fetch('tpl/scope_'+lang+'.json');if(!r.ok)throw new Error('template');TPL_CACHE[lang]=await r.json()}return TPL_CACHE[lang]}
 async function buildScopeDocx(sc,lang){
   const T=await loadTpl(lang), enc=new TextEncoder(), files=[];
-  const fill=(x,obj)=>x.replace(/{{([\w.]+)}}/g,(m,k)=>xmlEsc(k==='.'?obj:(obj[k]??'')));
+  const fill=(x,obj)=>x.replace(/{{([\w.]+)}}/g,(m,k)=>xmlEsc(plainTxt(k==='.'?obj:(obj[k]??''))));
   const lists=['drivers','problems','value','inScope','outScope','assumptions','constraints'];
   for(const [name,part] of Object.entries(T.parts)){
     if(part.b){files.push({name,data:b64bytes(part.b)});continue}

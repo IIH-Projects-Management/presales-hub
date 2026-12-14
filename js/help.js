@@ -9,19 +9,19 @@ const HELP_AREAS=[
 const HELP_ROLES=[
  {id:'lead',icon:'💼',c:'#B700A5',t:H('Account manager','مدير الحساب'),d:H('You own the client relationship and the commercial side: leads, qualification, value, scope and proposals.','تملك العلاقة مع العميل والجانب التجاري: الفرص والتأهيل والقيمة والنطاق والعروض.'),
   day:[H('Open Leads and work the follow-ups: Overdue first, then Today.','افتح الفرص وابدأ بالمتابعات: المتأخرة أولاً ثم اليوم.'),H('Record every new opportunity the same day, with its source and what is needed.','سجّل كل فرصة جديدة في اليوم نفسه مع مصدرها والمطلوب.'),H('Take the qualification decision: go, hold or no-bid.','اتخذ قرار التأهيل: نكمل أو إيقاف مؤقت أو لن نقدّم.'),H('Prepare meetings with Meeting prep and keep the Scope & Vision current.','حضّر الاجتماعات من تحضير الاجتماع وحدّث وثيقة النطاق والرؤية.')],
-  arts:['signin','navigate','lead-create','lead-qualify','lead-tabs','lead-opps','lead-prep','lead-scope','lead-next','product','finder']},
+  arts:['signin','navigate','formatting','lead-create','lead-qualify','lead-tabs','lead-opps','lead-prep','lead-scope','lead-next','product','finder']},
  {id:'pm',icon:'🧭',c:'#E0A13A',t:H('Presales project manager','مدير مشروع ما قبل البيع'),d:H('You run the engagement day to day: activities, actions, stages, requirements, decisions and risks. You never see commercial figures.','تدير الارتباط يومياً: الأنشطة والإجراءات والمراحل والمتطلبات والقرارات والمخاطر. لا ترى أي أرقام تجارية.'),
   day:[H('Start on the engagement dashboard: overdue actions, pending client responses, blockers.','ابدأ من لوحة متابعة الارتباطات: الإجراءات المتأخرة وردود العميل المعلّقة والعوائق.'),H('Log every meeting the same day, with its follow-up actions.','سجّل كل اجتماع في اليوم نفسه مع إجراءات المتابعة.'),H('Tick exit criteria and move the stage when they are met.','حدّد معايير الخروج وانقل المرحلة عند تحققها.'),H('Keep the status update and health current.','حافظ على تحديث الوضع والحالة.')],
-  arts:['signin','eng-dash','account','engagement','activity','tracker','commitments','requirements','decisions','risks','timeline-audit']},
+  arts:['signin','formatting','eng-dash','account','engagement','activity','tracker','commitments','requirements','decisions','risks','timeline-audit']},
  {id:'presales',icon:'⚙',c:'#1F8FB3',t:H('Technical / product team','الفريق الفني / فريق المنتج'),d:H('You deliver the technical actions assigned to you and use the product knowledge base.','تنفّذ الإجراءات الفنية المسندة إليك وتستخدم قاعدة معرفة المنتجات.'),
   day:[H('Open My actions and update each status.','افتح إجراءاتي وحدّث حالة كل إجراء.'),H('Add a comment when something is waiting on someone.','أضف تعليقاً عندما ينتظر الإجراء أحداً.'),H('Close an action with its evidence: a link or a short note.','أغلق الإجراء مع دليل الإنجاز: رابط أو ملاحظة قصيرة.')],
-  arts:['signin','navigate','my-actions','product','finder']},
+  arts:['signin','navigate','formatting','my-actions','product','finder']},
  {id:'leadership',icon:'★',c:'#6B009D',t:H('Leadership & admin','القيادة والإدارة'),d:H('You see everything, give access, configure the lifecycle and report progress.','ترى كل شيء وتمنح الوصول وتعدّ دورة الحياة وترفع تقارير التقدم.'),
   day:[H('Read the Leadership summary and open By owner.','اقرأ ملخص القيادة وافتح قسم حسب المسؤول.'),H('Check decisions for leadership and escalated risks on the engagement dashboard.','راجع القرارات المطلوبة من القيادة والمخاطر المصعّدة في لوحة متابعة الارتباطات.'),H('Send the update e-mail or the progress deck.','أرسل بريد التحديث أو عرض التقدم.'),H('Invite new colleagues from Access levels.','ادعُ الزملاء الجدد من مستويات الوصول.')],
-  arts:['leadership','access','roles','stage-config','editor','product-add','eng-dash','timeline-audit','migration']},
+  arts:['leadership','formatting','access','roles','stage-config','editor','product-add','eng-dash','timeline-audit','migration']},
  {id:'viewer',icon:'👁',c:'#6E6A7C',t:H('Read-only viewer','مشاهد (قراءة فقط)'),d:H('You follow progress without changing anything. Leads and commercial figures are not visible to you.','تتابع التقدم دون تغيير أي شيء. الفرص والأرقام التجارية غير مرئية لك.'),
   day:[H('Read the engagement dashboard and open any engagement.','اقرأ لوحة متابعة الارتباطات وافتح أي ارتباط.'),H('Use the product pages and the Product finder.','استخدم صفحات المنتجات ومكتشف المنتج.')],
-  arts:['signin','navigate','eng-dash','engagement','product','finder']}];
+  arts:['signin','navigate','formatting','eng-dash','engagement','product','finder']}];
 const HELP_ARTS=[
 /* ---------- getting started ---------- */
 {id:'signin',area:'start',img:'sign-in',t:H('Sign in, invitations and first access','تسجيل الدخول والدعوات والوصول الأول'),
@@ -39,6 +39,11 @@ const HELP_ARTS=[
   [H('Read-only viewer','مشاهد (قراءة فقط)'),H('Read','قراءة'),H('Read','قراءة'),H('No access','لا وصول'),H('Nothing','لا شيء')],
   [H('Pending','قيد الاعتماد'),H('None','لا شيء'),H('None','لا شيء'),H('None','لا شيء'),H('Waits for a role','ينتظر دوراً')]]},
  tips:[H('Leadership can preview the hub as another role with the Preview as selector at the top, without changing anything.','يمكن للقيادة معاينة المركز كدور آخر من قائمة المعاينة في الأعلى دون تغيير شيء.')],see:['access','signin']},
+{id:'formatting',area:'start',roles:['lead','pm','leadership','technical'],t:H('Formatting text: bold, bullets and numbers','تنسيق النص: غامق ونقاط وترقيم'),
+ s:H('Every text box has a small bar with three buttons: B for bold, a bullet list and a numbered list. The text is shown formatted wherever it is displayed.','لكل مربع نص شريط صغير بثلاثة أزرار: B للغامق، وقائمة نقطية، وقائمة مرقمة. ويظهر النص منسقاً أينما عُرض.'),
+ steps:[H('Select words and press B, or press Ctrl+B (Cmd+B on Mac). The words appear between two stars, like **this**.','حدد الكلمات واضغط B، أو اضغط Ctrl+B (Cmd+B على Mac). تظهر الكلمات بين نجمتين، هكذا **مثال**.'),H('Select one or more lines and press the bullet or number button. Press it again to remove the bullets or numbers.','حدد سطراً أو أكثر واضغط زر النقاط أو الترقيم. اضغطه مرة أخرى لإزالة النقاط أو الأرقام.'),H('Inside a list, Enter starts the next item; Enter on an empty item ends the list.','داخل القائمة، يبدأ Enter بنداً جديداً، وEnter على بند فارغ ينهي القائمة.'),H('You can also type the marks yourself: - at the start of a line for a bullet, 1. for a number.','يمكنك أيضاً كتابة العلامات بنفسك: - في بداية السطر لنقطة، و1. للرقم.')],
+ tips:[H('Boxes where each line is a separate item (for example the Scope & Vision lists) show only the B button.','المربعات التي يكون فيها كل سطر بنداً مستقلاً (مثل قوائم النطاق والرؤية) تعرض زر B فقط.'),H('Word documents, the PowerPoint deck, e-mails and copied text show the words without the stars.','تظهر الكلمات دون النجمتين في مستندات Word وعرض PowerPoint والبريد والنص المنسوخ.')],
+ see:['navigate']},
 {id:'navigate',area:'start',img:'home',t:H('Finding your way: tabs, search and language','التنقل: التبويبات والبحث واللغة'),
  s:H('The tabs across the top change with your role. Search finds products in English or Arabic, and EN / ع switches the whole hub.','تتغير التبويبات في الأعلى حسب دورك. يجد البحث المنتجات بالعربية أو الإنجليزية، ويبدّل زر EN / ع المركز كله.'),
  table:{h:[H('Tab','التبويب'),H('What it is for','الغرض'),H('Who sees it','من يراه')],rows:[
