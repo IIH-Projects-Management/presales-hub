@@ -1,4 +1,4 @@
-const HUB_VERSION='4.10.0';
+const HUB_VERSION='5.0.0';
 /* ============ STATE & ROUTING ============ */
 let role='presales', realRole='presales', cur={view:'home', prod:null, cat:'overview'};
 let lang='en'; try{lang=localStorage.getItem('hub-lang')||'en'}catch(e){}
@@ -22,23 +22,11 @@ function previewRole(r){setRole(r)}
 function renderRoleBadge(){const b=document.getElementById('roleBadge');if(!b)return;b.title='Presales Hub v'+HUB_VERSION;b.textContent=L('Your access','صلاحيتك')+': '+L(...ROLES[realRole]);if(!document.getElementById('soBtn')){const so=document.createElement('button');so.id='soBtn';so.className='so';so.onclick=()=>signOut();document.getElementById('accBadge').appendChild(so)}document.getElementById('soBtn').textContent=L('Sign out','خروج');
   const s=document.getElementById('previewAs');if(realRole==='leadership'){s.style.display='';s.innerHTML=Object.keys(ROLES).map(k=>`<option value="${k}" ${k===role?'selected':''}>${L('Preview as','عرض كـ')} ${L(...ROLES[k])}</option>`).join('')}else s.style.display='none';}
 function go(view,prod,cat){if(view==='lead'&&cur.prod!==prod){leadDraft=null;leadTab='overview'}cur={view,prod:prod||null,cat:cat||'overview'};const h=view==='product'?prod+(cat&&cat!=='overview'?'-'+cat:''):view==='lead'?'lead-'+prod:view==='eng'?['eng',prod,cat&&cat!=='overview'?cat:''].filter(Boolean).join('-'):view==='pedit'?'pedit-'+prod:view;if(location.hash.slice(1)!==h)history.replaceState(null,'','#'+h);render();window.scrollTo(0,0);}
-function fromHash(){const h=location.hash.slice(1);if(!h||h==='home'||h.startsWith('invite'))return go('home');if(['templates','users','setup','finder','leads','exec'].includes(h)){if(h==='setup'&&typeof HELP_ART!=='undefined')HELP_ART=null;return go(h)}if(h.startsWith('help-')&&typeof HELP_ART!=='undefined'){HELP_ART=h.slice(5);go('setup');history.replaceState(null,'','#'+h);return}if(h.startsWith('pedit-'))return go('pedit',h.slice(6));if(h==='eng'||h.startsWith('eng-')){const [,sub,...rest]=h.split('-');return go('eng',sub||null,rest.join('-')||'overview')}if(h.startsWith('lead-'))return go('lead',h.slice(5));const [p,...c]=h.split('-');if(PRODUCTS.find(x=>x.id===p))return go('product',p,c.join('-')||'overview');go('home');}
+function fromHash(){const h=location.hash.slice(1);if(!h||h.startsWith('invite'))return go(landing());if(h==='home')return go('home');if(h==='exec'&&!(role==='leadership'&&realRole==='leadership'))return go(landing());if(h==='work'&&role==='client')return go('home');if(['templates','users','setup','finder','leads','exec','work'].includes(h)){if(h==='setup'&&typeof HELP_ART!=='undefined')HELP_ART=null;return go(h)}if(h.startsWith('help-')&&typeof HELP_ART!=='undefined'){HELP_ART=h.slice(5);go('setup');history.replaceState(null,'','#'+h);return}if(h.startsWith('pedit-'))return go('pedit',h.slice(6));if(h==='eng'||h.startsWith('eng-')){const [,sub,...rest]=h.split('-');return go('eng',sub||null,rest.join('-')||'overview')}if(h.startsWith('lead-'))return go('lead',h.slice(5));const [p,...c]=h.split('-');if(PRODUCTS.find(x=>x.id===p))return go('product',p,c.join('-')||'overview');go('home');}
 window.addEventListener('hashchange',fromHash);
 
-function renderTabs(){
-  let t=`<button class="tab ${cur.view==='home'||cur.view==='product'?'on':''}" onclick="go('home')">⌂ ${L('Products','المنتجات')}</button>`;
-  if(role==='client'){$('#tabs').innerHTML=t;return}
-  if(role==='leadership'&&realRole==='leadership')t+=`<button class="tab ${cur.view==='exec'?'on':''}" onclick="go('exec')" style="font-weight:700">★ ${L('Leadership','القيادة')}</button>`;
-  if(['leadership','lead','pm','viewer'].includes(role)&&['leadership','lead','pm','viewer'].includes(realRole)){const od=(typeof ACTIONS!=='undefined'?ACTIONS.filter(isOverdue).length:0);t+=`<button class="tab ${cur.view==='eng'?'on':''}" onclick="go('eng')" style="font-weight:700">▦ ${L('Client engagements','ارتباطات العملاء')}${od?` <span class="n" style="background:#C0392B;color:#fff">${od}</span>`:''}</button>`}
-  else if(role==='presales'&&realRole!=='client'){const mine=(typeof ACTIONS!=='undefined'?ACTIONS.filter(a=>a.ownerUid===ME.id&&openA(a)).length:0);t+=`<button class="tab ${cur.view==='eng'?'on':''}" onclick="go('eng','actions','mine')">✓ ${L('My actions','إجراءاتي')}${mine?` <span class="n">${mine}</span>`:''}</button>`}
-  if(!['pm','viewer'].includes(role))t+=`<button class="tab ${cur.view==='leads'||cur.view==='lead'?'on':''}" onclick="go('leads')">◈ ${L('Leads','الفرص')}${LEADS.length?` <span class="n">${LEADS.length}</span>`:''}</button>`;
-  t+=`<button class="tab ${cur.view==='finder'?'on':''}" onclick="go('finder')">◎ ${L('Product finder','مكتشف المنتج')}</button>`;
-  t+=`<button class="tab ${cur.view==='templates'?'on':''}" onclick="go('templates')">▤ ${L('Templates','القوالب')}</button>`;
-  t+=`<button class="tab util ${cur.view==='users'?'on':''}" onclick="go('users')">🔐 ${L('Access levels','مستويات الوصول')}</button>`;
-  t+=`<button class="tab ${cur.view==='setup'?'on':''}" onclick="go('setup')">📘 ${L('Platform guide','دليل المنصة')}</button>`;
-  $('#tabs').innerHTML=t;
-}
-function render(){renderTabs();main.innerHTML=({pedit:vProdEdit,eng:vEng,exec:vExec,leads:vLeads,lead:vLead,home:vHome,finder:vFinder,product:vProduct,templates:vTemplates,users:vUsers,setup:vGuide}[cur.view])();if(cur.view==='product'&&cur.cat==='qualify')score();}
+/* renderTabs: see home.js (top menu, v5.0.0) */
+function render(){renderTabs();main.innerHTML=({work:vWork,pedit:vProdEdit,eng:vEng,exec:vExec,leads:vLeads,lead:vLead,home:vHome,finder:vFinder,product:vProduct,templates:vTemplates,users:vUsers,setup:vGuide}[cur.view])();if(cur.view==='product'&&cur.cat==='qualify')score();}
 
 /* ============ VIEWS ============ */
 function logoImg(p,h){return LOGOS[p.logo]?`<img src="${LOGOS[p.logo]}" alt="${esc(p.name)} logo" style="height:${h}px;max-width:100%;object-fit:contain;display:block">`:`<span class="logo-ini" style="width:${h}px;height:${h}px;background:${p.color};font-size:${Math.round(h*.36)}px">${esc(p.ini||'')}</span>`}
