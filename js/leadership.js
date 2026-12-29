@@ -63,7 +63,7 @@ function vExec(){
      <div class="xd-health">${[['ontrack',L('On track','على المسار'),'#1E8E5A'],['atrisk',L('At risk','معرّض للخطر'),'#C77700'],['blocked',L('Blocked','متوقف'),'#C0392B'],['hold',L('On hold','معلّق'),'#6E6A7C']].map(([k,t,c])=>`<button type="button" class="xd-chip" style="--c:${c}" onclick="go('eng','dash')"><b>${hc[k]}</b>${t}</button>`).join('')}</div></div>
      <div class="xd-bar" role="img" aria-label="${L('Engagements by stage','الارتباطات حسب المرحلة')}">${dstg.filter(x=>x.n).map(x=>`<span style="flex:${x.n};background:${x.c||'#DA1A5D'}" title="${esc(L(x.en,x.ar))}: ${x.n}"></span>`).join('')}</div>
      <div class="xd-leg">${dstg.map(x=>`<span><i style="background:${x.c||'#DA1A5D'}"></i>${esc(L(x.en,x.ar))} <b>${x.n}</b></span>`).join('')}</div></div>`:'';
-  return `<section class="xh"><div class="xh-txt"><span class="xh-tag">★ ${L('Leadership summary','ملخص القيادة')}${role==='csuite'?' · '+L('view only','للعرض فقط'):''}</span>
+  return `<section class="xh" onmousemove="xhMove(event,this)"><span class="xh-fx" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><div class="xh-txt"><span class="xh-tag">★ ${L('Leadership summary','ملخص القيادة')}${role==='csuite'?' · '+L('view only','للعرض فقط'):''}</span>
      <h1>${hi}${L(', ','، ')}${esc((ME.name||'').split(' ')[0]||'')}</h1><p class="xh-story">${story}</p>${D.noVal?`<p class="xh-warn">⚠ ${noValNote(D)}</p>`:''}<span class="xh-asof">${L('Calculated from live records','محسوب من السجلات الحية')} · ${L('As of','حتى تاريخ')} ${fmtDate(D.today)}</span></div>
     <div class="xh-ctl"><label class="sr-only" for="xPer">${L('Period','الفترة')}</label><select id="xPer" class="txt" onchange="execPeriod=+this.value;render()">${[7,14,30,90].map(n=>`<option value="${n}" ${n===execPeriod?'selected':''}>${L(`Last ${n} days`,`آخر ${n} يوماً`)}</option>`).join('')}</select>
      <button class="btn xh-b" onclick="execEmail()">✉ ${L('Update e-mail','بريد التحديث')}</button><button class="btn xh-b xh-p" onclick="execDeck()">⬇ ${L('Progress deck','عرض التقدم')}</button></div></section>
@@ -292,3 +292,6 @@ function pptBul(items){const out=[];items.forEach(t=>{t=String(t??'');const hm=t
 const EXO=new Set();
 function exo(id,title,teaser,body){return `<details class="card xx" data-x="${id}" ${EXO.has(id)?'open':''} ontoggle="this.open?EXO.add('${id}'):EXO.delete('${id}')"><summary><span class="xx-t">${title}</span><span class="xx-s">${teaser}</span></summary><div class="xx-b">${body}</div></details>`}
 function exoOpen(id){EXO.add(id);const d=document.querySelector(`details[data-x="${id}"]`);if(d){d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'})}}
+
+/* v5.3.2: live motion on the summary banner — a light follows the pointer while the brand gradient flows and the logo's dots drift */
+function xhMove(ev,el){const r=el.getBoundingClientRect();el.style.setProperty('--mx',((ev.clientX-r.left)/r.width*100).toFixed(1)+'%');el.style.setProperty('--my',((ev.clientY-r.top)/r.height*100).toFixed(1)+'%')}

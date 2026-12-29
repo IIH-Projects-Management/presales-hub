@@ -178,7 +178,7 @@ function engDash(){
   return `<div class="page-hd"><div><h1>${L('Presales engagement dashboard','لوحة متابعة ارتباطات ما قبل البيع')}</h1><p class="muted">${L('Every number is counted from stored records; click one to open the list behind it.','كل رقم محسوب من السجلات المحفوظة؛ اضغط عليه لفتح القائمة.')}</p></div></div>
   ${ctaBar()}
   <div class="grid g5" style="margin-bottom:12px">
-   ${k(L('Active accounts','الحسابات النشطة'),new Set(active.map(e=>e.accountId)).size,'#223266',"go('eng','accounts')")}
+   ${k(L('Active accounts','الحسابات النشطة'),new Set(active.map(e=>e.accountId)).size,'#223266',"ACF='';go('eng','engs')")}
    ${k(L('Active engagements','الارتباطات النشطة'),active.length,'#DA1A5D',"ACF='';go('eng','engs')")}
    ${k(L('On track','في المسار'),cnt('ontrack'),HEALTH.ontrack[2],"ACF='ontrack';go('eng','engs')")}
    ${k(L('At risk','معرّض للخطر'),cnt('atrisk'),HEALTH.atrisk[2],"ACF='atrisk';go('eng','engs')")}
@@ -200,19 +200,9 @@ function engTable(list,hs){
 
 /* ---------------- accounts ---------------- */
 function engSeg(opts,on){return `<div class="seg" role="group">${opts.map(([k,t])=>`<button class="${k===on?'on':''}" onclick="go('eng','${k}')">${t}</button>`).join('')}</div>`}
-let accView='np'; /* v5.2.0: Client accounts opens on accounts not yet promoted to a lead */
-function engAccounts(){
-  const npN=Object.values(ACC).filter(a=>!accPromoted(a)).length,allN=Object.keys(ACC).length;
-  const seg=`<div class="seg" role="group"><button class="${accView==='np'?'on':''}" onclick="accView='np';render()">${L('Not yet promoted','لم تُرقَّ بعد')} <span class="n">${npN}</span></button><button class="${accView==='all'?'on':''}" onclick="accView='all';render()">${L('All accounts','كل الحسابات')} <span class="n">${allN}</span></button></div>`;
-  if(accView==='np')return `<div class="page-hd"><div><h1>${L('Client accounts','حسابات العملاء')}</h1><p class="muted">${L('Clients we know but have not yet promoted to a lead. Promote them, or record why not.','عملاء نعرفهم ولم نرقّهم بعد إلى فرصة. رقّهم أو سجّل سبب عدم الترقية.')}</p></div>${isOps()?`<button class="btn green" onclick="accForm()">＋ ${L('New account','حساب جديد')}</button>`:''}</div>${clientsTabs('accounts')}${seg}${accPromoteList()}`;
-  return engAccountsAll(seg)}
-function engAccountsAll(seg){
-  const list=Object.values(ACC).sort((a,b)=>a.name.localeCompare(b.name));
-  return `<div class="page-hd"><div><h1>${L('Client accounts','حسابات العملاء')}</h1><p class="muted">${L('One record per client. An account can hold several independent engagements.','سجل واحد لكل عميل. يمكن أن يضم الحساب عدة ارتباطات مستقلة.')}</p></div>${btnIf(isOps(),`<button class="btn primary" onclick="accForm()">＋ ${L('New account','حساب جديد')}</button>`)}</div>${clientsTabs('accounts')}${seg}
-  ${list.length?`<div class="card" style="padding:0;overflow:auto"><table class="leads"><thead><tr><th>${L('Account','الحساب')}</th><th>${L('Sector','القطاع')}</th><th>${L('Account manager','مدير الحساب')}</th><th>${L('Presales PM','مدير المشروع')}</th><th>${L('Engagements','الارتباطات')}</th><th>${L('Health','الحالة')}</th><th>${L('Last engagement','آخر تواصل')}</th><th>${L('Next activity','النشاط القادم')}</th><th>${L('Open commitments','التزامات مفتوحة')}</th></tr></thead><tbody>
-   ${list.map(a=>{const es=accEngs(a.id),h=accHealth(a),lds=es.map(lastDone).filter(Boolean).map(x=>x.d).sort().reverse(),nps=es.map(nextPlanned).filter(Boolean).sort((x,y)=>x.d.localeCompare(y.d)),cm=ACTIONS.filter(x=>es.some(e=>e.id===(x.engagementId||x.clientId))&&x.commitment&&openA(x)).length;
-    return `<tr onclick="go('eng','acct','${a.id}')"><td><b class="lk">${esc(a.name)}</b></td><td class="small">${esc(a.sector||'—')}</td><td class="small">${esc(a.am&&a.am.name||'—')}</td><td class="small">${esc(a.pm&&a.pm.name||'—')}</td><td>${es.filter(isActive).length}<span class="small muted"> / ${es.length}</span></td><td>${h?healthPill(h):'—'}</td><td class="small">${esc(lds[0]||'—')}</td><td class="small">${nps[0]?esc(nps[0].d)+' · '+esc(nps[0].title):'—'}</td><td>${cm}</td></tr>`}).join('')}</tbody></table></div>`:`<div class="empty">${L('No client accounts yet.','لا توجد حسابات عملاء بعد.')}</div>`}`;
-}
+let accView='np'; /* v5.3.2: Client accounts lists only clients not yet promoted to a lead; a client with a lead or engagement lives in Leads / Client engagements (the All accounts view was removed) */
+function engAccounts(){accView='np';
+  return `<div class="page-hd"><div><h1>${L('Client accounts','حسابات العملاء')}</h1><p class="muted">${L('Clients we know but have not yet promoted to a lead. Promote them, or record why not. Once a client has a lead, it moves to Leads.','عملاء نعرفهم ولم نرقّهم بعد إلى فرصة. رقّهم أو سجّل سبب عدم الترقية. عندما يصبح للعميل فرصة ينتقل إلى الفرص.')}</p></div>${isOps()?`<button class="btn green" onclick="accForm()">＋ ${L('New account','حساب جديد')}</button>`:''}</div>${clientsTabs('accounts')}${accPromoteList()}`}
 function engList(){
   const hs=Object.fromEntries(Object.values(ENG).map(e=>[e.id,engHealth(e)]));
   const list=Object.values(ENG).filter(e=>!ACF||hs[e.id].s===ACF).sort((a,b)=>(accName(a.accountId)+a.name).localeCompare(accName(b.accountId)+b.name));
@@ -256,7 +246,7 @@ function accountView(arg){
   const right=`${ld?recRel(L('LEAD','الفرصة'),'',[`<div class="rel-r" style="cursor:pointer" onclick="go('lead','${ld.id}')"><b>${esc(ld.org)}</b><span>${esc(stageName(ld.stage))}</span></div>`]):''}
    ${recRel(L('ENGAGEMENTS','الارتباطات'),`go('eng','acct','${a.id}~engs')`,es.slice(0,5).map(e=>`<div class="rel-r" style="cursor:pointer" onclick="go('eng','eng','${e.id}')"><b>${esc(e.name||e.code)}</b><span>${healthDot(engHealth(e))}</span></div>`))}
    ${recRel(L('STAKEHOLDERS','أصحاب العلاقة'),`go('eng','acct','${a.id}~people')`,(a.stakeholders||[]).slice(0,5).map(p=>`<div class="rel-r"><b>${esc(p.name||'—')}</b><span>${esc(p.role||p.title||'')}</span></div>`))}`;
-  return `${clientsTabs('accounts')}${crumbs([[L('Clients','العملاء'),"go('eng','accounts')"],[L('Client accounts','حسابات العملاء'),"go('eng','accounts')"],[a.name]])}
+  const pr=accPromoted(a);return `${clientsTabs(pr?'eng':'accounts')}${crumbs([[L('Clients','العملاء'),pr?"go('eng','dash')":"go('eng','accounts')"],pr?[L('Client engagements','ارتباطات العملاء'),"go('eng','dash')"]:[L('Client accounts','حسابات العملاء'),"go('eng','accounts')"],[a.name]])}
   ${recShell(left,tabs.map(([k,n])=>[k,n,`go('eng','acct','${a.id}~${k}')`]),tab,[],'',body,right)}`;
 }
 function engCards(es){return es.length?`<div class="grid g2">${es.map(e=>{const h=engHealth(e),rr=reqReadiness(e.id),na=nextAction(e.id);return `<div class="card eng-card" onclick="go('eng','eng','${e.id}')"><div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><div><div class="small muted">${esc(e.code||'')}</div><b>${esc(e.name||L('Untitled engagement','ارتباط بلا عنوان'))}</b></div>${healthPill(h)}</div>

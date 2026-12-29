@@ -25,7 +25,7 @@ function vPartners(){
   const tot={};all.forEach(p=>(p.deals||[]).forEach(d=>{const c=d.currency||'SAR';tot[c]=(tot[c]||0)+(+d.amount||0)}));const total=Object.entries(tot).map(([c,n])=>pMoney(n,c)).join(' + ');
   const col=([k,t,ta,s,sa])=>{const ps=all.filter(p=>pColumn(p)===k);
     return `<section class="pcol"><header><h3>${L(t,ta)} <span class="n">${ps.length}</span></h3><p>${L(s,sa)}</p></header><div class="pcol-b">${ps.map(p=>pCard(p,ed)).join('')||`<div class="small muted" style="padding:14px;text-align:center">${L('None yet','لا يوجد بعد')}</div>`}</div></section>`};
-  return `${clientsTabs('partners')}<div class="page-hd"><div><h1>${L('Partnership pipeline','مسار الشراكات')}</h1><p class="muted">${L('Each closed deal adds to the partner\'s total spend.','كل صفقة مغلقة تُضاف إلى إجمالي إنفاق الشريك.')}${total?` · ${L('Total spend','إجمالي الإنفاق')}: <b>${total}</b>`:''}</p></div>
+  return `<div class="page-hd"><div><h1>${L('Partnership pipeline','مسار الشراكات')}</h1><p class="muted">${L('Each closed deal adds to the partner\'s total spend.','كل صفقة مغلقة تُضاف إلى إجمالي إنفاق الشريك.')}${total?` · ${L('Total spend','إجمالي الإنفاق')}: <b>${total}</b>`:''}</p></div>
    ${ed?`<button class="btn primary" onclick="partnerForm()">＋ ${L('New partner','شريك جديد')}</button>`:''}</div>
    ${partnersState==='error'?`<div class="note-warn">${L('Could not load partners. If the new database rules were not published yet, ask Leadership to publish them.','تعذّر تحميل الشركاء. إذا لم تُنشر قواعد قاعدة البيانات الجديدة بعد، اطلب من القيادة نشرها.')}</div>`:''}
    <div class="pboard">${P_STAGES.map(col).join('<div class="parr" aria-hidden="true">→</div>')}</div>`}
@@ -37,7 +37,7 @@ function pCard(p,ed){const k=pColumn(p),sp=pSpend(p),cur_=(p.deals[0]||{}).curre
    ${(p.accounts||[]).length?`<div class="small" style="margin-top:6px">${L('Clients','العملاء')}: ${p.accounts.map(id=>esc((ACC[id]||{}).name||id)).join(', ')}</div>`:''}</div>`}
 /* ---- partner record ---- */
 function vPartner(){const p=PARTNERS[cur.prod];if(!canPartners())return vPartners();
-  if(!p)return `${clientsTabs('partners')}<div class="empty">${partnersState==='live'?L('Partner not found.','لم يُعثر على الشريك.'):L('Loading…','جارٍ التحميل…')}</div>`;
+  if(!p)return `<div class="empty">${partnersState==='live'?L('Partner not found.','لم يُعثر على الشريك.'):L('Loading…','جارٍ التحميل…')}</div>`;
   const ed=canEditPartners(),k=pColumn(p),leads=(typeof LEADS!=='undefined'?LEADS:[]).filter(l=>l.partner&&l.partner.id===p.id),accs=Object.values(ACC).filter(a=>(p.accounts||[]).includes(a.id)||(a.partner&&a.partner.id===p.id));
   const left=`<div class="card rec-hi"><div class="rec-av">${esc(p.code||recInitials(p.name))}</div><h1>${esc(p.name)}</h1><div class="small muted">${esc(lbl(P_TYPES,p.type))}</div>
     <div style="margin-top:8px">${k==='potential'?`<span class="spill" style="--c:#B26A00">${esc(p.status||L('Partnership in progress','الشراكة قيد التقدم'))}</span>`:`<span class="spill" style="--c:#1E8E5A">${esc(p.status||L('Active partnership','شراكة فعالة'))}</span>`}</div>
@@ -49,7 +49,7 @@ function vPartner(){const p=PARTNERS[cur.prod];if(!canPartners())return vPartner
    <div class="card"><h3 class="h3s">${L('History','السجل')}</h3>${(p.history||[]).slice().reverse().map(h=>`<div class="small" style="padding:4px 0;border-top:1px solid #F0F2F5"><span class="muted">${esc(String(h.at).slice(0,10))} · ${esc(h.by||'')}</span> — ${esc(h.note||'')}</div>`).join('')||'<div class="small muted">—</div>'}</div>`;
   const right=`${recRel(L('CLIENT ACCOUNTS','حسابات العملاء'),'',accs.map(a=>`<div class="rel-r" style="cursor:pointer" onclick="go('eng','acct','${a.id}')"><b>${esc(a.name)}</b><span>${esc(a.code||'')}</span></div>`))}
    ${recRel(L('LEADS THROUGH THIS PARTNER','الفرص عبر هذا الشريك'),'',leads.map(l=>`<div class="rel-r" style="cursor:pointer" onclick="go('lead','${l.id}')"><b>${esc(l.org)}</b><span>${esc(lbl(PARTNER_ROLES,l.partner.role))}</span></div>`))}`;
-  return `${clientsTabs('partners')}${crumbs([[L('Clients','العملاء'),"go('leads')"],[L('Partners','الشركاء'),"go('partners')"],[esc(p.name)]])}
+  return `${crumbs([[L('Partners','الشركاء'),"go('partners')"],[esc(p.name)]])}
    <div class="rec3"><aside class="rec-l">${left}</aside><div class="rec-m" style="display:flex;flex-direction:column;gap:12px">${deals}${ctx}</div><aside class="rec-r">${right}</aside></div>`}
 /* ---- forms ---- */
 function partnerForm(id){if(!canEditPartners())return;const p=id?clone(PARTNERS[id]):{...partnerBlank(),createdAt:nowIso(),createdBy:ME.id};window._pf={p,isNew:!id};

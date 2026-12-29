@@ -37,15 +37,16 @@ function renderTabs(){
   if(role!=='client'){const items=[];let aside='';
     if(canOps()){const np=Object.values(typeof ACC!=='undefined'?ACC:{}).filter(a=>!accPromoted(a)&&!a.notPromoted).length;
       items.push(mnItem(L('Client accounts','حسابات العملاء'),L('Clients not yet promoted to a lead','عملاء لم يُرقَّوا بعد إلى فرصة'),"accView='np';go('eng','accounts')",n(np)))}
-    if(typeof canPartners==='function'&&canPartners())items.push(mnItem(L('Partners','الشركاء'),L('Partnership pipeline: potential, existing, and partners with spend','مسار الشراكات: محتملون وحاليون وشركاء لديهم إنفاق'),"go('partners')",n(Object.keys(typeof PARTNERS!=='undefined'?PARTNERS:{}).length)));
-    if(canLeads())items.push(mnItem(L('Leads','الفرص'),L('Every lead on the pipeline board, with stage timers','كل الفرص على لوحة المسار مع مؤقتات المراحل'),"go('leads')",n(LEADS.filter(leadOpen).length)));
+    if(canLeads())items.push(mnItem(L('Leads','الفرص'),L('Every lead on the pipeline board, with stage timers','كل الفرص على لوحة المسار مع مؤقتات المراحل'),"go('leads')"));
     if(canOps()){items.push(mnItem(L('Client engagements','ارتباطات العملاء'),L('Dashboard, engagements, actions & commitments, client requirements, decisions, risks & blockers','لوحة المتابعة والارتباطات والإجراءات والالتزامات ومتطلبات العميل والقرارات والمخاطر والعوائق'),"go('eng','dash')"));
       const od=ACTIONS.filter(isOverdue).length,blk=(typeof RISKS!=='undefined'?RISKS:[]).filter(r=>r.type==='blocker'&&!['closed','resolved'].includes(r.status)).length;
       const rows=[[L('Overdue actions','إجراءات متأخرة'),od,od?'#B3261E':'#1E6B40',"go('eng','actions')"],[L('Open blockers','عوائق مفتوحة'),blk,blk?'#B3261E':'#1E6B40',"go('eng','risks')"]];
       if(canLeads()){const red=LEADS.filter(l=>leadOpen(l)&&tLevel(l.stage,leadDays(l))==='red').length;rows.push([L('Leads past their stage timer','فرص تجاوزت مؤقت مرحلتها'),red,red?'#B3261E':'#1E6B40',"leadView='board';go('leads')"])}
       aside=mnAside(L('NEEDS ATTENTION','يحتاج إلى اهتمام'),L('Across your clients today','لدى عملائك اليوم'),rows,L('Open My work','افتح عملي'),"go('work')")}
     else if(role==='presales'){const mine=ACTIONS.filter(a=>a.ownerUid===ME.id&&openA(a)).length;items.push(mnItem(L('My actions','إجراءاتي'),L('What you owe clients and colleagues','ما عليك للعملاء والزملاء'),"go('eng','actions','mine')",n(mine)))}
-    t+=mnMega('clients',L('Clients','العملاء'),['leads','lead','eng','partners','partner'].includes(v),[mnSec(L('CLIENTS','العملاء'),items)],aside,'wide')}
+    t+=mnMega('clients',L('Clients','العملاء'),['leads','lead','eng'].includes(v),[mnSec(L('CLIENTS','العملاء'),items)],aside,'wide')}
+  /* v5.3.2: Partners is its own tab in the top bar (Leadership, C-suite and account managers) */
+  if(role!=='client'&&typeof canPartners==='function'&&canPartners())t+=`<div class="mi"><button type="button" class="mt ${['partners','partner'].includes(v)?'on':''}" onclick="mnClose();go('partners')">${L('Partners','الشركاء')}</button></div>`;
   {const ps=PRODUCTS.filter(p=>role!=='client'||p.status!=='Draft'),by=id=>ps.find(p=>p.id===id);
     /* same grouping and logos as the product library (vHome): Qiyas four integrated products, intelligence layer, platform capabilities, more IIH products */
     const pi=p=>`<button type="button" class="mn-it mn-prod" style="--c:${p.color}" onclick="mnClose();go('product','${p.id}')"><span class="mn-logo">${logoImg(p,p.logo==='qiyas'?18:26)}</span><span class="mn-pt"><b>${esc(p.name)}${p.status==='Draft'?` <span class="pill" style="font-size:10px">${L('Draft','مسودة')}</span>`:''}</b><small>${esc(PT(p,'cat')||'')}</small></span></button>`;

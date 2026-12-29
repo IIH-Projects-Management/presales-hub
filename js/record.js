@@ -8,7 +8,6 @@ function clientsTabs(active){const t=[];
   if(typeof canOps==='function'&&canOps())t.push(['accounts',L('Client accounts','حسابات العملاء'),Object.values(typeof ACC!=='undefined'?ACC:{}).filter(a=>!accPromoted(a)&&!a.notPromoted).length,"accView='np';go('eng','accounts')"]);
   if(typeof canLeads==='function'&&canLeads())t.push(['leads',L('Leads','الفرص'),(typeof LEADS!=='undefined'?LEADS:[]).filter(leadOpen).length,"go('leads')"]);
   if(typeof canOps==='function'&&canOps())t.push(['eng',L('Client engagements','ارتباطات العملاء'),Object.values(typeof ENG!=='undefined'?ENG:{}).filter(e=>(e.outcome||'active')==='active').length,"go('eng','dash')"]);
-  if(typeof canPartners==='function'&&canPartners())t.push(['partners',L('Partners','الشركاء'),Object.keys(typeof PARTNERS!=='undefined'?PARTNERS:{}).length,"go('partners')"]);
   if(t.length<2)return '';
   return `<nav class="sectabs" aria-label="${L('Clients sections','أقسام العملاء')}">${t.map(([k,n,c,js])=>`<button type="button" class="${k===active?'on':''}" ${k===active?'aria-current="page"':''} onclick="${js}">${n} <span class="n">${c}</span></button>`).join('')}</nav>`}
 function crumbs(items){return `<nav class="crumbs" aria-label="${L('You are here','أنت هنا')}">${items.map(([t,js],i)=>i<items.length-1?`<a href="javascript:${js}">${t}</a><span aria-hidden="true">›</span>`:`<b>${t}</b>`).join('')}</nav>`}
