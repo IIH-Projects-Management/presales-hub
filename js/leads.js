@@ -125,7 +125,7 @@ function fld(l,k,label,ed,type,ph){return `<div class="field"><label>${label}</l
 function saveBar(ed,label){return ed?`<div class="savebar"><button class="btn primary" onclick="commitLead()">💾 ${label||L('Save','حفظ')}</button>${isNew()?`<button class="btn" onclick="leadDraft=null;go('leads')">${L('Cancel','إلغاء')}</button>`:''}</div>`:''}
 function commitLead(msg){const l=leadDraft;if(!l.org.trim()){toast(L('Enter the client name first.','أدخل اسم العميل أولاً.'));leadTab='overview';render();return}
   if(isNew()&&(!l.sourceType||!String(l.need||'').trim())){toast(L('A new lead needs its source and what is needed, in brief.','تحتاج الفرصة الجديدة إلى مصدرها والمطلوب باختصار.'));leadTab='overview';render();return}
-  const wasNew=isNew();saveLead(l).then(()=>{toast(msg||L('Saved','تم الحفظ'));if(wasNew){cur.cat='';history.replaceState(null,'','#lead-'+l.id)}render()});}
+  const wasNew=isNew();if(wasNew)leadAssignCode(l);saveLead(l).then(()=>{toast(msg||L('Saved','تم الحفظ'));if(wasNew){cur.cat='';history.replaceState(null,'','#lead-'+l.id)}render()});}
 function setStage(s,force){const l=leadDraft;if(l.stage===s)return;if(!contactGate(l,s))return;if(typeof journeyGate==='function'&&!journeyGate(l,s))return;if((s==='won'||s==='lost')&&!force){outcomeForm(s);return}const from=l.stage;l.stage=s;l.activities.unshift({d:todayStr(),type:'note',text:`${L('Stage changed','تغيّرت المرحلة')}: ${stageName(from)} → ${stageName(s)}`});if(isNew()){render();return}commitLead(L('Stage updated','تم تحديث المرحلة'));;if(!isNew())journeyMirror(l)}
 function outcomeForm(s){const W=s==='won',R=W?WIN_REASONS:LOSS_REASONS;window._oc={type:s,reason:'',competitor:'',note:''};
   $('#mt').textContent=W?L('Mark as won','تسجيل الفوز'):L('Mark as lost','تسجيل عدم النجاح');
@@ -146,7 +146,8 @@ function doDelLead(){const id=leadDraft.id;closeModal();
 function lOverview(l,ed){return `<div class="grid g2"><div class="card"><h3 class="h3s">${L('Client details','بيانات العميل')}</h3>
   ${orgField(l,ed)}${fld(l,'dept',L('Department / sector','الإدارة / القطاع'),ed)}
   <div class="grid g2" style="gap:12px">${fld(l,'sector',L('Industry','المجال'),ed,'text',L('Government, banking…','حكومي، مصرفي…'))}${fld(l,'city',L('City','المدينة'),ed)}</div>
-  <div class="grid g2" style="gap:12px">${fld(l,'website',L('Website','الموقع الإلكتروني'),ed)}${sourceField(l,ed)}</div>${needField(l,ed)}</div>
+  <div class="grid g2" style="gap:12px">${fld(l,'website',L('Website','الموقع الإلكتروني'),ed)}${sourceField(l,ed)}</div>${needField(l,ed)}
+  <div class="grid g2" style="gap:12px">${leadCodeField(l,ed)}${partnerRouteField(l,ed)}</div></div>
   <div class="card"><h3 class="h3s">${L('Progress','التقدم')}</h3>${qualPanel(l,ed)}
   <div class="grid g2" style="gap:12px">${ownerField(l,ed)}<div class="field"><label>${L('Deal value (SAR)','قيمة الصفقة (ر.س)')}</label>${ed?`<input class="txt" type="number" min="0" step="1000" value="${leadVal(l)||''}" placeholder="0" oninput="leadDraft.valueNum=this.value===''?'':+this.value">`:`<div class="ro">${leadHasVal(l)?sar(leadVal(l)):L("Not set","غير محددة")}</div>`}</div></div>
   <div class="grid g2" style="gap:12px">${fld(l,'closeDate',L('Expected close date','تاريخ الإغلاق المتوقع'),ed,'date')}<div class="field"><label>${L('Win probability (%)','احتمالية الفوز (%)')}</label>${ed&&!['won','lost'].includes(l.stage)?`<input class="txt" type="number" min="0" max="100" value="${leadProb(l)}" oninput="leadDraft.prob=this.value===''?'':Math.max(0,Math.min(100,+this.value))"><small class="muted">${L('Stage default','الافتراضي للمرحلة')}: ${STAGE_PROB[l.stage]}%</small>`:`<div class="ro">${leadProb(l)}%</div>`}</div></div>
@@ -367,7 +368,7 @@ function scopeToReqs(){const l=leadDraft,S=l.scope;if(!S||typeof ENG==='undefine
   if(!items.length)return toast(L('Nothing new to add — in-scope items, assumptions and constraints are already in the register.','لا جديد للإضافة — البنود والافتراضات والقيود موجودة في السجل.'));
   $('#mt').textContent=L('Add confirmed requirements','إضافة المتطلبات المؤكدة');$('#mb').innerHTML=`<p class="small muted">${L('Tick the items that are confirmed. They are added to the engagement as requirements with status "Identified"; the scope document is not changed.','حدّد البنود المؤكدة. تُضاف إلى الارتباط كمتطلبات بحالة "مرصود"؛ ولا تتغير وثيقة النطاق.')}</p>${items.map((x,i)=>`<label class="small" style="display:block;margin:4px 0"><input type="checkbox" class="s2r" value="${i}"> ${esc(x.t)} <span class="muted">(${lbl(REQ_CAT,x.c)})</span></label>`).join('')}<div class="savebar"><button class="btn primary" id="s2rGo">＋ ${L('Add selected','إضافة المحدد')}</button></div>`;
   $('#modal').classList.add('show');$('#s2rGo').onclick=async()=>{const sel=[...document.querySelectorAll('.s2r:checked')].map(x=>items[+x.value]);const e=ENG[l.id],t=nowIso();let n=0;
-    for(const x of sel){try{const f={title:x.t,category:x.c,engagementId:l.id,accountId:e.accountId,clientName:accName(e.accountId),engName:e.name,status:'identified',ownerName:'',techOwner:'',feasibility:'pending',description:L('From the Scope & Vision document','من وثيقة النطاق والرؤية'),feasNote:'',acceptance:'',code:mkCode('REQ'),createdAt:t,createdBy:ME.id,updatedAt:t,updatedBy:myName(),history:[{at:t,by:myName(),note:L('Added from Scope & Vision','أُضيف من وثيقة النطاق')}]};const r=await DB.collection('requirements').add(f);audit('requirement',r.id,L('Requirement recorded','تسجيل متطلب')+': '+x.t,[],{engagementId:l.id,accountId:e.accountId});n++}catch(err){}}
+    for(const x of sel){try{const f={title:x.t,category:x.c,engagementId:l.id,accountId:e.accountId,clientName:accName(e.accountId),engName:e.name,status:'identified',ownerName:'',techOwner:'',feasibility:'pending',description:L('From the Scope & Vision document','من وثيقة النطاق والرؤية'),feasNote:'',acceptance:'',code:recCode('Q',e.accountId,'REQ'),createdAt:t,createdBy:ME.id,updatedAt:t,updatedBy:myName(),history:[{at:t,by:myName(),note:L('Added from Scope & Vision','أُضيف من وثيقة النطاق')}]};REQS.push({...f});const r={id:await addReadable('requirements',f,'Q')};audit('requirement',r.id,L('Requirement recorded','تسجيل متطلب')+': '+x.t,[],{engagementId:l.id,accountId:e.accountId});n++}catch(err){}}
     toast(`${n} ${L('requirement(s) added','متطلب أُضيف')}`);closeModal()}}
 
 /* ---- next steps: the nearest open step moved to the action tracker wins over the text field ---- */
@@ -477,3 +478,26 @@ async function qualSave(dec){const l=leadDraft,r=$('#qf_r').value.trim();if(!r)r
   closeModal();await saveLead(l);
   if(conds.length&&typeof ENG!=='undefined'&&ENG[l.id]&&typeof actionCreate==='function'){for(const c of conds){try{if(!findDup(l.id,c.t))await actionCreate({engagementId:l.id,title:c.t,ownerName:c.o,team:'presales',due:c.d,priority:'high',source:'internal',origin:'lead',description:L('Missing qualification condition','شرط تأهيل ناقص')})}catch(e){}}}
   toast(L('Decision saved','تم حفظ القرار'));render()}
+
+/* ---- v5.3.0: readable lead and client IDs ---- */
+function leadCodeOf(l){if(l.clientCode)return l.clientCode;const e=typeof ENG!=='undefined'&&(ENG[l.id]||null),a=e&&ACC[e.accountId];return a&&a.code||''}
+function leadCodeField(l,ed){const nw=isNew(),ex=nw?accMatch(l.org):null;
+  if(!nw)return codeField(leadCodeOf(l),false,'');
+  if(ex)return `<div class="field"><label>${L('Client code','رمز العميل')}</label><div class="ro">${ex.code?`<b>${esc(ex.code)}</b> · ${L('from the existing client account','من حساب العميل الموجود')}`:L('The existing client account has no code yet: Leadership can set one on the account.','لا يوجد رمز لحساب العميل الحالي بعد: يمكن للقيادة تحديده من الحساب.')}</div></div>`;
+  const sug=codeUnique(l.clientCode||codeSuggest(l.org));
+  return codeField(l.clientCode||'',ed,"leadDraft.clientCode=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'');this.value=leadDraft.clientCode;const h=this.nextElementSibling;if(h)h.textContent=codeHint(leadDraft.clientCode)",codeHint(l.clientCode)||L('Leave empty to use ','اتركه فارغاً لاستخدام ')+sug)}
+function codeHint(c){if(!c)return '';if(!codeOk(c))return L('2–8 letters or digits, starting with a letter.','من 2 إلى 8 أحرف أو أرقام، يبدأ بحرف.');return codeTaken(c)?L('Already used by another client: ','مستخدم لعميل آخر: ')+codeUnique(c)+L(' will be used.',' سيُستخدم.'):L('Lead ID will be ','معرّف الفرصة سيكون ')+leadIdFor(c)}
+function leadAssignCode(l){const ex=accMatch(l.org);let code='';
+  if(ex){code=ex.code||'';if(!code)return}            /* existing account without a code: keep the older ID format */
+  else{code=codeUnique(codeOk(l.clientCode)?l.clientCode:codeSuggest(l.org))}
+  l.clientCode=code;const nid=leadIdFor(code);if(nid!==l.id){l.id=nid;cur.prod=nid}}
+/* ---- v5.3.0: partner route on the lead (changes the proposal path) ---- */
+const PARTNER_ROLES=[['prime','Partner is prime; IIH delivers through the partner','الشريك هو المتعاقد الرئيسي؛ وتنفذ IIH من خلاله'],['sub','IIH is prime; partner supports delivery','IIH المتعاقد الرئيسي؛ ويدعم الشريك التنفيذ'],['referral','Partner referred the client only','الشريك أحال العميل فقط']];
+function partnerRouteField(l,ed){const p=l.partner||null,lab=L('Route to the client','المسار إلى العميل');
+  if(!ed)return `<div class="field"><label>${lab}</label><div class="ro">${p&&p.id?`🤝 <b>${esc(p.name||p.id)}</b> · ${esc(lbl(PARTNER_ROLES,p.role)||'')}`:L('Direct (no partner)','مباشر (بدون شريك)')}</div></div>`;
+  const list=Object.values(typeof PARTNERS!=='undefined'?PARTNERS:{}).sort((a,b)=>a.name.localeCompare(b.name));
+  return `<div class="field"><label>${lab}</label><select class="txt" onchange="leadSetPartner(this.value)"><option value="">${L('Direct (no partner)','مباشر (بدون شريك)')}</option>${list.map(x=>`<option value="${x.id}" ${p&&p.id===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
+   ${p&&p.id?`<select class="txt" style="margin-top:6px" onchange="leadDraft.partner.role=this.value">${PARTNER_ROLES.map(r=>`<option value="${r[0]}" ${p.role===r[0]?'selected':''}>${L(r[1],r[2])}</option>`).join('')}</select>
+   <label class="small" style="display:flex;gap:6px;margin-top:6px"><input type="checkbox" ${p.agreed?'checked':''} onchange="leadDraft.partner.agreed=this.checked"> ${L('Proposal path agreed with the partner (who submits, role split, pricing)','تم الاتفاق مع الشريك على مسار العرض (من يقدّم، تقسيم الأدوار، التسعير)')}</label>`:''}
+   ${!list.length?`<small class="muted">${L('Add partners in Clients → Partners first.','أضف الشركاء أولاً من العملاء ← الشركاء.')}</small>`:''}</div>`}
+function leadSetPartner(id){if(!id){leadDraft.partner=null}else{const x=PARTNERS[id];leadDraft.partner={id,name:x?x.name:'',role:(leadDraft.partner&&leadDraft.partner.role)||'prime'}}render()}

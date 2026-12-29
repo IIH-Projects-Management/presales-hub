@@ -62,7 +62,8 @@ function negPoint(e,i){if(negOnCrit(e)){const le=[...(e.stageLog||[])].reverse()
 const PB_TIMER={new:'new',contacted:'contacted',discovery:'discovery',demo:'demo',scope:'scope',proposal:'proposal',negotiation:'negotiation',techscope:'techscope'};
 /* ctx: {l (lead or null), e (engagement or null), cur (current journey id), onLead (bool), ed (can move), com (can see commercial)} */
 function playbook(sel,ctx){const P=PLAYBOOK[sel];if(!P)return '';const {l,e,cur,onLead,ed,com}=ctx;
-  const reqs=P.req.filter(x=>com||!x.com).map(x=>{let v=null;try{v=(!l&&x.t.length<2)?null:x.t(l||{},e)}catch(err){v=null}return [x,v]});
+  const pr=l&&l.partner&&l.partner.id&&['scope','proposal','negotiation'].includes(sel)?[r('Proposal path agreed with '+(l.partner.name||'the partner')+': who submits, role split and pricing','الاتفاق على مسار العرض مع '+(l.partner.name||'الشريك')+': من يقدّم العرض وتقسيم الأدوار والتسعير',x=>!!(x.partner&&x.partner.agreed))]:[];
+  const reqs=[...P.req,...pr].filter(x=>com||!x.com).map(x=>{let v=null;try{v=(!l&&x.t.length<2)?null:x.t(l||{},e)}catch(err){v=null}return [x,v]});
   const known=reqs.filter(([,v])=>v!==null),done=known.filter(([,v])=>v).length;
   const prods=l?(l.products||[]):e?(e.products||[]):[];
   const tool=([k,t,en,ar,c])=>{if(c&&!com)return '';const n=L(en,ar);
@@ -74,9 +75,10 @@ function playbook(sel,ctx){const P=PLAYBOOK[sel];if(!P)return '';const {l,e,cur,
   const canMove=ed&&!isCur&&onLead&&l&&!J_ENG[sel]&&!['won','lost'].includes(l.stage);
   const tk=PB_TIMER[sel],tr=tk?tRange(tk):L('Clock stopped','المؤقت متوقف');
   const prob=com&&typeof STAGE_PROB!=='undefined'&&STAGE_PROB[sel]!=null?STAGE_PROB[sel]+'%':'';
+  const ptool=l&&l.partner&&l.partner.id&&typeof canPartners==='function'&&canPartners()?`<button class="pb-t" onclick="go('partner','${l.partner.id}')">🤝 ${esc(l.partner.name||'')} <small>${esc(lbl(PARTNER_ROLES,l.partner.role))}</small></button>`:'';
   return `<section class="card pb" aria-label="${L('Stage playbook','دليل المرحلة')}"><header class="pb-h"><div><small>${L('Stage playbook','دليل المرحلة')}</small><h3>${esc(jName(sel))} <span class="spill" style="--c:${isCur?'#6B009D':si<ci?'#1E8E5A':'#6E6A7C'}">${isCur?L('Current stage','المرحلة الحالية'):si<ci?L('Completed','مكتملة'):L('Coming up','قادمة')}</span></h3></div>
    <div class="pb-meta"><span><small>${L('Owner','المسؤول')}</small><b>${L(...P.own)}</b></span><span><small>${L('Timer','المؤقت')}</small><b>${tr}</b></span>${prob?`<span><small>${L('Typical win chance','احتمالية الفوز المعتادة')}</small><b>${prob}</b></span>`:''}
    ${!isCur?`<span class="pb-act"><button class="btn sm" onclick="pbView(null,null)">${L('Back to current stage','العودة للمرحلة الحالية')}</button>${canMove?`<button class="btn primary sm" onclick="PB_SEL=null;setStage('${sel}')">${L('Move to this stage','انقل إلى هذه المرحلة')}</button>`:''}</span>`:''}</div></header>
    <div class="pb-g"><div><h4>${L('What this stage is for','الغرض من المرحلة')}</h4><p>${L(...P.info)}</p>${(P.tips||[]).map(t=>`<p class="pb-tip">${L(...t)}</p>`).join('')}</div>
     <div><h4>${L('Needed to move on','المطلوب للانتقال')} ${known.length?`<span class="muted">${done} ${L('of','من')} ${known.length}</span>`:''}</h4><ul class="pb-req">${reqs.map(([x,v])=>`<li class="${v===true?'ok':v===false?'no':'na'}"><i aria-hidden="true"></i><span>${L(x.en,x.ar)}</span>${v===null?`<small>${L('tracked on the lead','يُتابع في الفرصة')}</small>`:''}</li>`).join('')}</ul></div>
-    <div><h4>${L('Templates & tools','القوالب والأدوات')}</h4><div class="pb-tools">${P.tools.map(tool).join('')||'<span class="small muted">—</span>'}</div></div></div></section>`}
+    <div><h4>${L('Templates & tools','القوالب والأدوات')}</h4><div class="pb-tools">${ptool}${P.tools.map(tool).join('')||'<span class="small muted">—</span>'}</div></div></div></section>`}

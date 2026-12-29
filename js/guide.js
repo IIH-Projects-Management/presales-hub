@@ -2,8 +2,18 @@
 const GUIDE_VIDEO='assets/guide/hub-walkthrough.mp4';
 const GUIDE_CHAPTERS=[[0,'Introduction','المقدمة'],[6,'Product knowledge base','قاعدة معرفة المنتجات'],[14,'Leads (account managers)','الفرص (مديرو الحسابات)'],[22,'Moving leads into engagements','نقل الفرص إلى الارتباطات'],[30,'Engagement dashboard','لوحة متابعة الارتباطات'],[38,'Client account','حساب العميل'],[46,'Stages and exit criteria','المراحل ومعايير الخروج'],[54,'Logging an activity','تسجيل نشاط'],[62,'Action tracker','متتبع الإجراءات'],[70,'Commitments','الالتزامات'],[78,'Requirements, decisions, risks','المتطلبات والقرارات والمخاطر'],[86,'Timeline and audit trail','الخط الزمني وسجل التدقيق'],[94,'My actions (technical team)','إجراءاتي (الفريق الفني)'],[102,'Leadership summary','ملخص القيادة']];
 function guideSeek(t){const v=document.getElementById('gvid');if(v){v.currentTime=t;v.play().catch(()=>{});v.scrollIntoView({behavior:'smooth',block:'center'})}}
+/* v5.3.0: the guide opens on tabs instead of one long page */
+let GUIDE_TAB='start';
+const GUIDE_TABS=()=>[['start',L('Start here','ابدأ من هنا'),['g-help']],['how',L('How it works','آلية العمل'),['g-why','g-flow','g-video']],['roles',L('Who does what','من يفعل ماذا'),['g-roles','g-rules']],['life',L('Stages & health','المراحل والحالة'),['g-stages','g-health']],['tech',L('Set-up & dependencies','الإعداد والاعتماديات'),['g-deps','g-tech']]];
 function vGuide(){
   if(typeof HELP_ART!=='undefined'&&HELP_ART){const a=HELP_ARTS.find(x=>x.id===HELP_ART);if(a)return helpArticle(a);HELP_ART=null}
+  const T=GUIDE_TABS(),cur_=T.find(t=>t[0]===GUIDE_TAB)||T[0],hide=T.filter(t=>t!==cur_).flatMap(t=>t[2]);
+  let h=vGuideAll();
+  const bar=`<nav class="sectabs gtabs" aria-label="${L('Platform guide sections','أقسام دليل المنصة')}">${T.map(([k,n])=>`<button type="button" class="${k===cur_[0]?'on':''}" ${k===cur_[0]?'aria-current="page"':''} onclick="GUIDE_TAB='${k}';render();scrollTo(0,0)">${n}</button>`).join('')}</nav>`;
+  h=h.replace(/<div class="chips">[\s\S]*?<\/div>/,'');
+  const i=h.indexOf('<div class="card" id="g-help"');h=i>=0?h.slice(0,i)+bar+h.slice(i):bar+h;
+  return `<style>${hide.map(x=>'#'+x).join(',')}{display:none!important}${cur_[0]==='tech'?'':'.g-techh{display:none}'}</style>`+h}
+function vGuideAll(){
   const ss=typeof stages==='function'?stages():[],hr=typeof HEALTH_RULES==='function'?HEALTH_RULES():[];
   const step=(n,t,d)=>`<div class="g-step"><span class="g-n">${n}</span><div><b>${t}</b><div class="small muted">${d}</div></div></div>`;
   const dep=(n,what,why,where)=>`<tr><td><b>${n}</b></td><td class="small">${what}</td><td class="small">${why}</td><td class="small muted">${where}</td></tr>`;
@@ -61,5 +71,5 @@ function vGuide(){
    ${dep(L('A modern browser','متصفح حديث'),L('Chrome, Edge, Safari or Firefox, desktop or mobile.','Chrome أو Edge أو Safari أو Firefox، على الحاسوب أو الجوال.'),'—','—')}
    </tbody></table></div>
 
-  <div id="g-tech">${vSetup().replace(/<h1>[\s\S]*?<\/h1>/,`<h2 style="margin-top:28px">⚙ ${L('Technical set-up','الإعداد الفني')}</h2>`)}</div>`;
+  <div id="g-tech">${vSetup().replace(/<h1>[\s\S]*?<\/h1>/,`<h2 class="g-techh" style="margin-top:28px">⚙ ${L('Technical set-up','الإعداد الفني')}</h2>`)}</div>`;
 }

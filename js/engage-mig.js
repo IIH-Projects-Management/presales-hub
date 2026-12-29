@@ -6,14 +6,15 @@
    - Record IDs are preserved: engagement id = lead id, account id = 'A' + lead id.
    - Backup → dry run → explicit approval → run → validation → rollback by batch. */
 const isStageNote=a=>/^(Stage changed|تغيّرت المرحلة)/.test((a&&a.text)||'');
-const MIG_ACCT=l=>'A'+l.id;
+const MIG_ACCT=l=>l.clientCode&&codeOk(l.clientCode)?'CL-'+l.clientCode:'A'+l.id; /* v5.3.0: readable client id for new leads */
 function migPlanLead(l,batch,at){
   const acts=(l.activities||[]),keep=acts.filter(a=>!isStageNote(a)),notes=acts.filter(isStageNote);
   const acc={...accBlank(),id:MIG_ACCT(l),name:l.org||'',sector:l.sector||'',dept:l.dept||'',city:l.city||'',website:l.website||'',am:{name:l.owner||'',uid:''},leadId:l.id,
     stakeholders:(l.contacts||[]).map(c=>({name:c.name||'',org:l.org||'',role:c.position||'',dept:'',email:c.email||'',mobile:c.mobile||'',engagementIds:[l.id],relOwner:'',commPref:'',notes:c.notes||'',primary:!!c.primary,source:{lead:l.id}})),
     createdAt:l.createdAt||'',createdBy:'',importedAt:at,importedBy:myName(),migrationBatch:batch};
   const st=LEAD_TO_STAGE[l.stage]||'intake';
-  const eng={...engBlank(),id:l.id,code:'ENG-'+String(l.id).slice(-6).toUpperCase(),accountId:acc.id,name:(l.products||[]).length?(l.products||[]).map(p=>typeof pName==='function'?pName(p):p).join(' + '):(l.org||''),
+  if(l.clientCode&&codeOk(l.clientCode)){acc.code=l.clientCode;if(l.partner&&l.partner.id)acc.partner={id:l.partner.id,name:l.partner.name||''}}
+  const eng={...engBlank(),id:l.id,code:l.clientCode&&codeOk(l.clientCode)?engCodeFor(l.clientCode):'ENG-'+String(l.id).slice(-6).toUpperCase(),accountId:acc.id,name:(l.products||[]).length?(l.products||[]).map(p=>typeof pName==='function'?pName(p):p).join(' + '):(l.org||''),
     products:(l.products||[]).slice(),am:{name:l.owner||'',uid:''},leadId:l.id,stage:st,
     outcome:l.stage==='lost'?'closed':'active',
     stageLog:[{stage:st,enteredAt:'',owner:'',checks:{},note:L('Mapped from lead stage','مُطابق من مرحلة الفرصة')+' "'+l.stage+'" — '+L('entry date not recorded','لم يُسجّل تاريخ الدخول')}],

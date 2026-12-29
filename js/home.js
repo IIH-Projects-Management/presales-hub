@@ -10,7 +10,7 @@ const ICO={chev:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" str
   gear:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>'};
 const canOps=()=>['leadership','csuite','lead','pm','viewer'].includes(role)&&['leadership','csuite','lead','pm','viewer'].includes(realRole);
 const canLeads=()=>!['pm','viewer','client'].includes(role);
-function mnClose(){const t=$('#tabs');if(t){t.classList.add('mn-x');if(document.activeElement&&t.contains(document.activeElement))document.activeElement.blur()}}
+function mnClose(){const t=$('#tabs');if(t){t.querySelectorAll('.mi.open').forEach(x=>x.classList.remove('open'));t.classList.add('mn-x');if(document.activeElement&&t.contains(document.activeElement))document.activeElement.blur()}}
 function mnItem(title,sub,js,extra){return `<button type="button" class="mn-it" onclick="mnClose();${js}"><b>${title}${extra||''}</b>${sub?`<small>${sub}</small>`:''}</button>`}
 function mnGroup(key,label,on,items,cls){return `<div class="mi ${cls||''}"><button type="button" class="mt ${on?'on':''}" aria-haspopup="true" onclick="this.focus()">${label} ${ICO.chev}</button><div class="dd ${items.length<4?'one':''}" role="menu">${items.join('')}</div></div>`}
 /* v5.2.0: five header tabs (Home, Clients, Products, Platform guide, Administration). Each opens one panel with
@@ -18,8 +18,12 @@ function mnGroup(key,label,on,items,cls){return `<div class="mi ${cls||''}"><but
    under Home (Leadership only), Engagement dashboard under Clients, Audit trail under Administration (admins only). */
 function mnSec(h,items,cols){return items.length?`<div class="mn-sec ${cols===2?'c2':''}"><p class="mn-h">${h}</p><div class="mn-list">${items.join('')}</div></div>`:''}
 function mnAside(h,title,rows,btn,js){return `<aside class="mn-aside"><p class="mn-h">${h}</p><b class="mn-at">${title}</b>${rows.map(([t,v,c,j])=>`<button type="button" class="mn-row" onclick="mnClose();${j}"><span>${t}</span><b style="color:${c}">${v}</b></button>`).join('')}${btn?`<button type="button" class="btn primary mn-cta" onclick="mnClose();${js}">${btn}</button>`:''}</aside>`}
+/* v5.3.0: the tab name opens its page; the small arrow beside it opens the extra menu */
+const MN_OPEN={home:()=>go(landing()),clients:()=>canLeads()?go('leads'):canOps()?go('eng','dash'):go('eng','actions'),products:()=>go('home'),guide:()=>{if(typeof HELP_ART!=='undefined')HELP_ART=null;go('setup')},admin:()=>go('users')};
 function mnMega(key,label,on,secs,aside,cls){const body=secs.filter(Boolean).join('');if(!body)return '';
-  return `<div class="mi ${cls||''}"><button type="button" class="mt ${on?'on':''}" aria-haspopup="true" onclick="this.focus()">${label} ${ICO.chev}</button><div class="dd mega ${aside?'has-aside':''}" role="menu"><div class="mn-cols">${body}</div>${aside||''}</div></div>`}
+  return `<div class="mi ${cls||''}" data-k="${key}"><button type="button" class="mt ${on?'on':''}" onclick="mnClose();MN_OPEN['${key}']&&MN_OPEN['${key}']()">${label}</button><button type="button" class="mt mchev" aria-haspopup="true" aria-expanded="false" aria-label="${L('More','المزيد')}: ${label}" onclick="mnToggle(this)">${ICO.chev}</button><div class="dd mega ${aside?'has-aside':''}" role="menu"><div class="mn-cols">${body}</div>${aside||''}</div></div>`}
+function mnToggle(b){const mi=b.closest('.mi'),open=!mi.classList.contains('open');document.querySelectorAll('#tabs .mi.open').forEach(x=>{x.classList.remove('open');const c=x.querySelector('.mchev');if(c)c.setAttribute('aria-expanded','false')});if(open){mi.classList.add('open');b.setAttribute('aria-expanded','true')}}
+document.addEventListener('click',e=>{if(!e.target.closest||!e.target.closest('#tabs .mi'))document.querySelectorAll('#tabs .mi.open').forEach(x=>x.classList.remove('open'))});
 function renderTabs(){
   const v=cur.view,n=x=>x?` <span class="n">${x}</span>`:'',sub=cur.prod;let t='';
   const lead=canExec();
@@ -33,6 +37,7 @@ function renderTabs(){
   if(role!=='client'){const items=[];let aside='';
     if(canOps()){const np=Object.values(typeof ACC!=='undefined'?ACC:{}).filter(a=>!accPromoted(a)&&!a.notPromoted).length;
       items.push(mnItem(L('Client accounts','حسابات العملاء'),L('Clients not yet promoted to a lead','عملاء لم يُرقَّوا بعد إلى فرصة'),"accView='np';go('eng','accounts')",n(np)))}
+    if(typeof canPartners==='function'&&canPartners())items.push(mnItem(L('Partners','الشركاء'),L('Partnership pipeline: potential, existing, and partners with spend','مسار الشراكات: محتملون وحاليون وشركاء لديهم إنفاق'),"go('partners')",n(Object.keys(typeof PARTNERS!=='undefined'?PARTNERS:{}).length)));
     if(canLeads())items.push(mnItem(L('Leads','الفرص'),L('Every lead on the pipeline board, with stage timers','كل الفرص على لوحة المسار مع مؤقتات المراحل'),"go('leads')",n(LEADS.filter(leadOpen).length)));
     if(canOps()){items.push(mnItem(L('Client engagements','ارتباطات العملاء'),L('Dashboard, engagements, actions & commitments, client requirements, decisions, risks & blockers','لوحة المتابعة والارتباطات والإجراءات والالتزامات ومتطلبات العميل والقرارات والمخاطر والعوائق'),"go('eng','dash')"));
       const od=ACTIONS.filter(isOverdue).length,blk=(typeof RISKS!=='undefined'?RISKS:[]).filter(r=>r.type==='blocker'&&!['closed','resolved'].includes(r.status)).length;
@@ -40,7 +45,7 @@ function renderTabs(){
       if(canLeads()){const red=LEADS.filter(l=>leadOpen(l)&&tLevel(l.stage,leadDays(l))==='red').length;rows.push([L('Leads past their stage timer','فرص تجاوزت مؤقت مرحلتها'),red,red?'#B3261E':'#1E6B40',"leadView='board';go('leads')"])}
       aside=mnAside(L('NEEDS ATTENTION','يحتاج إلى اهتمام'),L('Across your clients today','لدى عملائك اليوم'),rows,L('Open My work','افتح عملي'),"go('work')")}
     else if(role==='presales'){const mine=ACTIONS.filter(a=>a.ownerUid===ME.id&&openA(a)).length;items.push(mnItem(L('My actions','إجراءاتي'),L('What you owe clients and colleagues','ما عليك للعملاء والزملاء'),"go('eng','actions','mine')",n(mine)))}
-    t+=mnMega('clients',L('Clients','العملاء'),['leads','lead','eng'].includes(v),[mnSec(L('CLIENTS','العملاء'),items)],aside,'wide')}
+    t+=mnMega('clients',L('Clients','العملاء'),['leads','lead','eng','partners','partner'].includes(v),[mnSec(L('CLIENTS','العملاء'),items)],aside,'wide')}
   {const ps=PRODUCTS.filter(p=>role!=='client'||p.status!=='Draft'),by=id=>ps.find(p=>p.id===id);
     /* same grouping and logos as the product library (vHome): Qiyas four integrated products, intelligence layer, platform capabilities, more IIH products */
     const pi=p=>`<button type="button" class="mn-it mn-prod" style="--c:${p.color}" onclick="mnClose();go('product','${p.id}')"><span class="mn-logo">${logoImg(p,p.logo==='qiyas'?18:26)}</span><span class="mn-pt"><b>${esc(p.name)}${p.status==='Draft'?` <span class="pill" style="font-size:10px">${L('Draft','مسودة')}</span>`:''}</b><small>${esc(PT(p,'cat')||'')}</small></span></button>`;

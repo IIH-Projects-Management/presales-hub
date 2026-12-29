@@ -235,14 +235,21 @@ function accForm(id){
   $('#mb').innerHTML=`<datalist id="ppl">${pp}</datalist><div class="grid g2" style="gap:10px">
    ${[['name',L('Client / organisation','العميل / الجهة')+' *'],['sector',L('Industry / sector','القطاع')],['dept',L('Department / unit','الإدارة')],['city',L('City','المدينة')],['website',L('Website','الموقع')]].map(([k,t])=>`<div class="field"><label>${t}</label><input class="txt" id="ac2_${k}" value="${esc(a[k]||'')}"></div>`).join('')}
    <div class="field"><label>${L('Account manager (owner)','مدير الحساب (المالك)')}</label><input class="txt" id="ac2_am" list="ppl" value="${esc(a.am&&a.am.name||'')}"></div>
-   <div class="field"><label>${L('Presales PM','مدير مشروع ما قبل البيع')}</label><input class="txt" id="ac2_pm" list="ppl" value="${esc(a.pm&&a.pm.name||'')}"></div></div>
+   <div class="field"><label>${L('Presales PM','مدير مشروع ما قبل البيع')}</label><input class="txt" id="ac2_pm" list="ppl" value="${esc(a.pm&&a.pm.name||'')}"></div>
+   <div class="field"><label>${L('Client code','رمز العميل')} <span class="small muted">${L('used in every ID: CL-, LD-, EN-, -A001','يُستخدم في كل المعرّفات')}</span></label>${a.code?`<div class="ro"><b>${esc(a.code)}</b> <span class="small muted">${L('fixed once set','ثابت بعد تحديده')}</span></div><input type="hidden" id="ac2_code" value="${esc(a.code)}">`:(isAdmin()||!id?`<input class="txt" id="ac2_code" dir="ltr" maxlength="8" style="text-transform:uppercase" placeholder="${esc(codeUnique(codeSuggest(a.name)))}">`:`<div class="ro">—</div><input type="hidden" id="ac2_code" value="">`)}</div>
+   ${typeof partnerSelect==='function'?partnerSelect('ac2_partner',a.partner&&a.partner.id):''}</div>
    <div class="field"><label>${L('Strategic notes (relationship history, context)','ملاحظات استراتيجية (تاريخ العلاقة والسياق)')}</label><textarea class="txt" id="ac2_notes" rows="4">${esc(a.strategicNotes||'')}</textarea></div>
    <div class="savebar"><button class="btn primary" onclick="accSave()">💾 ${L('Save','حفظ')}</button></div>`;
   $('#modal').classList.add('show')}
 const person=n=>{const p=PEOPLE.find(x=>x.name===n);return {name:n,uid:p?p.uid:''}};
 async function accSave(){const {a,isNew}=window._af2,before=clone(a);a.name=$('#ac2_name').value.trim();if(!a.name)return toast(L('Enter the client name.','أدخل اسم العميل.'));
   if(isNew&&Object.values(ACC).some(x=>norm(x.name)===norm(a.name)))return toast(L('An account with this name already exists.','يوجد حساب بهذا الاسم مسبقاً.'));
-  ['sector','dept','city','website'].forEach(k=>a[k]=$('#ac2_'+k).value.trim());a.am=person($('#ac2_am').value.trim());a.pm=person($('#ac2_pm').value.trim());a.strategicNotes=$('#ac2_notes').value.trim();
+  ['sector','dept','city','website'].forEach(k=>a[k]=$('#ac2_'+k).value.trim());
+  {const ce=$('#ac2_code'),raw=ce?ce.value.trim().toUpperCase().replace(/[^A-Z0-9]/g,''):'';
+   if(!a.code){let c=raw||(isNew?codeSuggest(a.name):'');if(c){if(!codeOk(c))return toast(L('Client code: 2–8 letters or digits, starting with a letter.','رمز العميل: من 2 إلى 8 أحرف أو أرقام، يبدأ بحرف.'));if(codeTaken(c,a.id)){if(raw)return toast(L('This client code is already used. Try ','هذا الرمز مستخدم. جرّب ')+codeUnique(c,a.id));c=codeUnique(c,a.id)}a.code=c}}
+   if(isNew&&a.code)a.id='CL-'+a.code;}
+  {const ps=$('#ac2_partner');if(ps){const v=ps.value;a.partner=v?{id:v,name:(PARTNERS[v]||{}).name||''}:null}}
+  a.am=person($('#ac2_am').value.trim());a.pm=person($('#ac2_pm').value.trim());a.strategicNotes=$('#ac2_notes').value.trim();
   if(await saveSafe(saveAcc,a,L('Saved','تم الحفظ'))){audit('account',a.id,isNew?L('Account created','إنشاء حساب'):L('Account updated','تحديث الحساب'),isNew?[]:diffs(before,a,['name','sector','dept','city','am','pm','strategicNotes']),{accountId:a.id});closeModal();go('eng','acct',a.id)}}
 function accountView(arg){
   const [id,tab='overview']=String(arg||'').split('~');const a=ACC[id];if(!a)return `<div class="empty">${L('Account not found.','لم يتم العثور على الحساب.')} <a href="javascript:go('eng','accounts')">${L('All accounts','كل الحسابات')}</a></div>`;
@@ -253,7 +260,7 @@ function accountView(arg){
   const left=`<div class="card rec-hi"><div class="rec-av">${esc(recInitials(a.name))}</div><h1>${esc(a.name)}</h1><div class="small muted">${esc([a.sector,a.dept,a.city].filter(Boolean).join(' · ')||L('Client account','حساب عميل'))}</div>
     <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">${h?healthPill(h):`<span class="spill" style="--c:#6E6A7C">${L('No active engagement','لا يوجد ارتباط نشط')}</span>`}</div>
     <div class="rec-btns">${btnIf(canEditRec(a),`<button class="btn sm" onclick="accForm('${a.id}')">✎ ${L('Edit account','تعديل الحساب')}</button>`)}${btnIf(isOps(),`<button class="btn primary sm" onclick="engForm(null,'${a.id}')">＋ ${L('New engagement','ارتباط جديد')}</button>`)}</div></div>
-   <div class="card"><h4 class="rk-h">${L('KEY INFORMATION','أهم البيانات')}</h4>${recKeys([[L('Account manager','مدير الحساب'),a.am&&a.am.name],[L('Presales PM','مدير المشروع'),a.pm&&a.pm.name],[L('Active engagements','الارتباطات النشطة'),String(es.filter(isActive).length)],[L('All engagements','كل الارتباطات'),String(es.length)],[L('Stakeholders','أصحاب العلاقة'),String((a.stakeholders||[]).length)],[L('Updated','آخر تحديث'),a.updatedAt&&String(a.updatedAt).slice(0,10)]])}</div>`;
+   <div class="card"><h4 class="rk-h">${L('KEY INFORMATION','أهم البيانات')}</h4>${recKeys([[L('Client ID','معرّف العميل'),a.code?'CL-'+a.code:''],[L('Partner','الشريك'),a.partner&&a.partner.name?a.partner.name:L('Direct','مباشر')],[L('Account manager','مدير الحساب'),a.am&&a.am.name],[L('Presales PM','مدير المشروع'),a.pm&&a.pm.name],[L('Active engagements','الارتباطات النشطة'),String(es.filter(isActive).length)],[L('All engagements','كل الارتباطات'),String(es.length)],[L('Stakeholders','أصحاب العلاقة'),String((a.stakeholders||[]).length)],[L('Updated','آخر تحديث'),a.updatedAt&&String(a.updatedAt).slice(0,10)]])}</div>`;
   const right=`${ld?recRel(L('LEAD','الفرصة'),'',[`<div class="rel-r" style="cursor:pointer" onclick="go('lead','${ld.id}')"><b>${esc(ld.org)}</b><span>${esc(stageName(ld.stage))}</span></div>`]):''}
    ${recRel(L('ENGAGEMENTS','الارتباطات'),`go('eng','acct','${a.id}~engs')`,es.slice(0,5).map(e=>`<div class="rel-r" style="cursor:pointer" onclick="go('eng','eng','${e.id}')"><b>${esc(e.name||e.code)}</b><span>${healthDot(engHealth(e))}</span></div>`))}
    ${recRel(L('STAKEHOLDERS','أصحاب العلاقة'),`go('eng','acct','${a.id}~people')`,(a.stakeholders||[]).slice(0,5).map(p=>`<div class="rel-r"><b>${esc(p.name||'—')}</b><span>${esc(p.role||p.title||'')}</span></div>`))}`;
@@ -298,6 +305,7 @@ function engForm(id,accountId){
   $('#modal').classList.add('show')}
 async function engSave(){const {e,isNew}=window._ef,before=clone(e);e.name=$('#ef_name').value.trim();if(!e.name)return toast(L('Give the engagement a name.','أدخل اسم الارتباط.'));
   if(isNew){e.accountId=$('#ef_acc').value;if(engsOf(e.accountId).some(x=>norm(x.name)===norm(e.name)&&isActive(x)))return toast(L('This account already has an active engagement with this name.','لدى هذا الحساب ارتباط نشط بنفس الاسم.'))}
+  if(isNew){const cc=clientCodeOf(e.accountId);if(cc){e.code=engCodeFor(cc);if(!ENG[e.code])e.id=e.code}} /* v5.3.0 readable engagement ID */
   e.am=person($('#ef_am').value.trim());if(!$('#ef_pm').disabled)e.pm=person($('#ef_pm').value.trim());e.techLead=person($('#ef_tl').value.trim());e.targetDate=$('#ef_target').value;e.nextMilestone={title:$('#ef_ms').value.trim(),date:$('#ef_msd').value};
   e.teams=[...document.querySelectorAll('.ef_t:checked')].map(x=>x.value);e.products=[...document.querySelectorAll('.ef_p:checked')].map(x=>x.value);['objective','challenges','solution'].forEach(k=>e[k]=$('#ef_'+k).value.trim());
   if(isNew)e.stageHistory=[{at:nowIso(),by:myName(),from:'',to:e.stage,note:L('Engagement created','إنشاء الارتباط')}];
