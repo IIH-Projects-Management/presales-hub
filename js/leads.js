@@ -1,10 +1,10 @@
 /* ============ LEADS (shared database) ============ */
 const STAGES=[
  {id:'new',en:'New lead',ar:'فرصة جديدة',c:'#9A97A8'},
- {id:'contacted',en:'Qualification',ar:'التأهيل',c:'#3F1F55'},
- {id:'discovery',en:'Discovery',ar:'الاستكشاف',c:'#8E2DBA'},
- {id:'demo',en:'Demo',ar:'العرض التوضيحي',c:'#6B009D'},
- {id:'scope',en:'Scope & Vision',ar:'النطاق والرؤية',c:'#B700A5'},
+ {id:'contacted',en:'Qualification',ar:'التأهيل',c:'#223266'},
+ {id:'discovery',en:'Discovery',ar:'الاستكشاف',c:'#8A2A6B'},
+ {id:'demo',en:'Demo',ar:'العرض التوضيحي',c:'#DA1A5D'},
+ {id:'scope',en:'Scope & Vision',ar:'النطاق والرؤية',c:'#DA1A5D'},
  {id:'proposal',en:'Proposal',ar:'العرض الفني والمالي',c:'#D9468F'},
  {id:'negotiation',en:'Negotiation',ar:'التفاوض',c:'#E0A13A'},
  {id:'won',en:'Won',ar:'تم الفوز',c:'#1FA27A'},
@@ -207,7 +207,7 @@ function lTimeline(l,ed){
   const head=`<div class="tl-sum"><span>${L('Start','البداية')}: <b>${fmtD(startT)}</b></span><span>${L('Expected project end','نهاية المشروع المتوقعة')}: <b>${end?fmtD(end):'—'}</b></span><span>${L('Work week Sunday to Thursday','أسبوع العمل من الأحد إلى الخميس')}</span><span style="flex:1"></span>${rows.some(r=>r.kind==='item')?`<button class="btn green" onclick="dlTimeline()">⬇ ${L('Download Excel (AR + EN)','تنزيل Excel (عربي + إنجليزي)')}</button>`:''}</div>
    <div class="legend">${STG_NAMES.map((s,i)=>`<span><i style="background:#${STAGE_COL[i]}"></i>${L(s[0],s[1])}</span>`).join('')}</div>`;
   const gantt=rows.some(r=>r.kind==='item')?`<div class="gantt-wrap"><table class="gantt"><tr><th class="gl">${L('Item and stage','البند والمرحلة')}</th><th>${L('Start','البداية')}</th><th>${L('End','النهاية')}</th>${Array.from({length:weeks},(_,w)=>{const d=new Date(startT+7*w*864e5);return `<th class="wk">${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}</th>`}).join('')}</tr>
-   ${rows.map(r=>{const col=r.kind==='stage'?'#'+STAGE_COL[r.stage]:r.kind==='item'?'#C9C0E3':'#B700A5';
+   ${rows.map(r=>{const col=r.kind==='stage'?'#'+STAGE_COL[r.stage]:r.kind==='item'?'#C0C6E3':'#DA1A5D';
      const label=r.kind==='stage'?L(STG_NAMES[r.stage][0],STG_NAMES[r.stage][1]):r.kind==='item'?`<b>${esc(r.code)}</b> ${esc(r.name||'')}`:esc(r.name);
      return `<tr class="${r.kind}"><td class="gl">${label}</td><td class="dt">${r.dur?fmtD(r.startD):''}</td><td class="dt">${r.dur?fmtD(r.end):''}</td>${Array.from({length:weeks},(_,w)=>`<td class="wk">${w>=r.sw&&w<r.sw+r.dur?`<i style="background:${col}"></i>`:''}</td>`).join('')}</tr>`}).join('')}</table></div>
    <p class="small muted">${L('Durations are first estimates pending confirmation by the technical team and the client. Each item has five sequential SDLC stages, each starting when the previous one ends. For ready products, development means configuration and customisation; for new builds it means actual development.','المدد تقديرات أولية بانتظار تأكيد الفريق التقني والعميل. لكل بند خمس مراحل متتالية، تبدأ كل منها عند انتهاء السابقة. في المنتجات الجاهزة، مرحلة التطوير تعني الإعداد والتخصيص. وفي الحلول الجديدة تعني تطويراً فعلياً.')}</p>`:'';
@@ -435,7 +435,7 @@ function salesStageHistory(l,e){const isN=a=>/^(Stage changed|تغيّرت ال�
 
 /* ===== Journey phase 1: qualification, sales status, source, need, linking to an existing client ===== */
 const LEAD_SOURCES=[['direct','Direct relationship','علاقة مباشرة'],['referral','Referral','إحالة'],['etimad','Etimad tender','منافسة اعتماد'],['other','Other','أخرى']];
-const SALES_ST={open:['Open','مفتوحة','#6B009D'],onhold:['On hold','معلّقة','#E0A13A'],nobid:['No-bid','لن نقدّم','#6E6A7C'],won:['Won','تم الفوز','#1FA27A'],lost:['Lost','لم تنجح','#C0392B']};
+const SALES_ST={open:['Open','مفتوحة','#DA1A5D'],onhold:['On hold','معلّقة','#E0A13A'],nobid:['No-bid','لن نقدّم','#6E6A7C'],won:['Won','تم الفوز','#1FA27A'],lost:['Lost','لم تنجح','#C0392B']};
 const salesStatus=l=>['won','lost'].includes(l.stage)?l.stage:(l.salesStatus||'open');
 const leadOpen=l=>!['won','lost'].includes(l.stage)&&salesStatus(l)!=='nobid';
 const salesPill=l=>{const k=salesStatus(l),v=SALES_ST[k];return k==='open'?'':`<span class="spill" style="--c:${v[2]}">${L(v[0],v[1])}${k==='onhold'&&l.qual&&l.qual.reviewDate?' · '+L('review','مراجعة')+' '+esc(l.qual.reviewDate):''}</span>`};

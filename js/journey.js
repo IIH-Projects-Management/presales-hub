@@ -51,3 +51,33 @@ function journeyBar(e,l,ed){
 }
 /* the lead stage is copied to its engagement so the delivery team sees the journey without seeing any prices */
 async function journeyMirror(l){try{const e=engOfLead(l);if(!e||e.salesStage===l.stage||typeof isOps!=='function'||!isOps())return;const x=clone(e);x.salesStage=l.stage;await saveEng(x)}catch(err){console.warn('journey mirror',err)}}
+/* v5.3.1: moving the journey back from the engagement record.
+   Sales stages (before Won) are moved on the lead, so only Leadership and account managers can move them back.
+   Technical scope and Handover are delivery stages: anyone who can edit the engagement can move them back.
+   Going back never deletes anything: the stage log, history and audit keep every move. */
+function jBack(e,l,sel,ed){if(!e||!ed)return null;const steps=journeySteps(),pos=journeyPos(e,l),pi=steps.findIndex(s=>s[0]===pos),si=steps.findIndex(s=>s[0]===sel);
+  if(pos==='lost'||si<0||pi<0||si>=pi)return null;
+  const closed=e.outcome&&e.outcome!=='active',es=ENG_J[curStage(e)];
+  if(J_ENG[sel])return closed?{blocked:1}:{eng:J_ENG[sel]};
+  if(sel==='won')return closed?{blocked:1}:{eng:'evaluation'};
+  if(!(typeof canLeads==='function'&&canLeads())||!l)return null;
+  if(closed)return {blocked:1};
+  return {sales:sel,eng:(es==='techscope'||es==='handover')?'evaluation':null};
+}
+function jBackForm(eid,sel){const e=ENG[eid],l=leadOfEng(e),b=jBack(e,l,sel,true);if(!b||b.blocked)return;const from=journeyPos(e,l);
+  modal(L('Move back','نقل إلى مرحلة سابقة'),`<p><b>${esc(jName(from))}</b> → <b>${esc(jName(sel))}</b> <span class="small muted">${L('Going back (revisit)','عودة إلى مرحلة سابقة')}</span></p>
+   ${b.sales?`<p class="small muted">${L('This moves the lead back too, so the account manager and the delivery team see the same stage.','ينقل هذا الفرصة إلى الخلف أيضاً، ليرى مدير الحساب وفريق التنفيذ المرحلة نفسها.')}${from==='won'||J_ENG[from]?' '+L('The win details stay on the lead\'s history.','تبقى تفاصيل الفوز في سجل الفرصة.'):''}</p>`:''}
+   <div class="grid g2" style="gap:10px"><div class="field"><label>${L('Date of the move','تاريخ النقل')}</label><input class="txt" type="date" id="jb_d" value="${todayStr()}"></div></div>
+   <div class="field"><label>${L('Why are we going back? (optional)','لماذا نعود؟ (اختياري)')}</label><textarea class="txt nofmt" id="jb_note" rows="3"></textarea></div>
+   <div class="savebar"><button class="btn primary" onclick="jBackSave('${eid}','${sel}')">← ${L('Move back','انقل للخلف')}</button></div>`)}
+async function jBackSave(eid,sel){const e0=ENG[eid],l0=leadOfEng(e0),b=jBack(e0,l0,sel,true);if(!b||b.blocked)return;
+  const d=$('#jb_d').value||todayStr(),note=$('#jb_note').value.trim(),fromPos=journeyPos(e0,l0);let ok=true;
+  if(b.sales&&l0){const l=clone(l0),from=l.stage;l.stage=b.sales;l.activities=l.activities||[];
+    l.activities.unshift({d,type:'note',text:`${L('Stage moved back','أُعيدت المرحلة')}: ${stageName(from)} → ${stageName(b.sales)}${note?' · '+note:''}`});
+    ok=await saveLead(l);if(ok)audit('lead',l.id,L('Stage moved back','أُعيدت المرحلة'),[['stage',stageName(from),stageName(b.sales)]],{accountId:e0.accountId||'',engagementId:eid})}
+  if(ok&&(b.eng||b.sales)){const e=clone(ENG[eid]),from=curStage(e);
+    if(b.sales)e.salesStage=b.sales;
+    if(b.eng&&b.eng!==from){const le=curLog(e);if(le&&!le.exitedAt)le.exitedAt=d;e.stageLog=e.stageLog||[];e.stageLog.push({stage:b.eng,enteredAt:d,owner:(e.pm&&e.pm.name)||myName(),checks:{}});
+      e.stageHistory=[...(e.stageHistory||[]),{at:nowIso(),date:d,by:myName(),from,to:b.eng,note:note||L('Moved back','نُقلت للخلف'),back:true}];e.stage=b.eng}
+    if(await saveSafe(saveEng,e,L('Moved back to','نُقلت إلى')+' '+jName(sel))){audit('engagement',eid,L('Journey moved back','أُعيدت الرحلة'),[['journey',jName(fromPos),jName(sel)]],ctxOf(eid))}else ok=false}
+  if(ok){PB_SEL=null;closeModal();render()}}

@@ -33,7 +33,7 @@ function peField(path){const ar=path[0]==='ar',k=ar?path[1]:path[0];for(const s 
 const peAttr=path=>`data-p="${esc(JSON.stringify(path))}" oninput="peIn(this)" onchange="peIn(this)"`;
 function peInput(path,label,t,dir){const v=peGet(PE,path);const d=dir?` dir="${dir}"`:'';
   if(t==='bool')return `<label class="small"><input type="checkbox" ${v?'checked':''} ${peAttr(path)}> ${label}</label>`;
-  if(t==='color')return `<div class="field"><label>${label}</label><input type="color" value="${esc(v||'#6B009D')}" ${peAttr(path)}></div>`;
+  if(t==='color')return `<div class="field"><label>${label}</label><input type="color" value="${esc(v||'#DA1A5D')}" ${peAttr(path)}></div>`;
   return `<div class="field"><label>${label}</label>${t==='area'?`<textarea class="txt" rows="3"${d} ${peAttr(path)}>${esc(v||'')}</textarea>`:`<input class="txt"${d} value="${esc(v??'')}" ${peAttr(path)}>`}</div>`}
 const peBtns=(path,i,n)=>`<div class="pe-rb"><button class="btn sm" ${i?'':'disabled'} onclick='peList(${JSON.stringify(path)},"up",${i})'>↑</button><button class="btn sm" ${i<n-1?'':'disabled'} onclick='peList(${JSON.stringify(path)},"down",${i})'>↓</button><button class="btn sm" onclick='peList(${JSON.stringify(path)},"del",${i})'>✕</button></div>`;
 function peRender(f,ar){const path=ar?['ar',f.k]:[f.k],dir=ar?'rtl':'',label=L(f.en,f.ar);
