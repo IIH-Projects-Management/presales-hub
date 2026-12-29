@@ -16,12 +16,33 @@ function zipStore(files){ // files: [{name, data:Uint8Array}]
 const xmlEsc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const b64bytes=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
 
+
+/* v5.1.0: formatting typed in the hub becomes real Word formatting. A run whose only content is one text
+   element is split into runs that keep the run's own formatting and add bold, italics, line breaks,
+   headings (bold lines) and clickable links (document body only; elsewhere a link reads "text (address)"). */
+const RPR_ORDER=['rStyle','rFonts','b','bCs','i','iCs','caps','smallCaps','strike','dstrike','outline','shadow','emboss','imprint','noProof','snapToGrid','vanish','webHidden','color','spacing','w','kern','position','sz','szCs','highlight','u','effect','bdr','shd','fitText','vertAlign','rtl','cs','em','lang','eastAsianLayout','specVanish','oMath'];
+function rprWith(rp,add){const kids=[];(rp.replace(/^<w:rPr>|<\/w:rPr>$/g,'').match(/<w:(\w+)\b[^>]*?(?:\/>|>[\s\S]*?<\/w:\1>)/g)||[]).forEach(x=>{const n=x.match(/^<w:(\w+)/)[1];if(!(n in add))kids.push([n,x])});
+  Object.entries(add).forEach(([n,x])=>{if(x)kids.push([n,x])});
+  const pos=n=>{const i=RPR_ORDER.indexOf(n);return i<0?999:i};kids.sort((a,b)=>pos(a[0])-pos(b[0]));return kids.length?'<w:rPr>'+kids.map(k=>k[1]).join('')+'</w:rPr>':''}
+const xmlUnesc=s=>s.replace(/&quot;/g,'"').replace(/&gt;/g,'>').replace(/&lt;/g,'<').replace(/&amp;/g,'&');
+function docxRich(xml,links){return xml.replace(/<w:r(\s[^>]*)?>((?:(?!<\/w:r>)[\s\S])*?)<\/w:r>/g,(all,at,inner)=>{
+  const m=inner.match(/^(<w:rPr>[\s\S]*?<\/w:rPr>)?<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>$/);if(!m)return all;
+  const txt=xmlUnesc(m[2]);if(!txt.includes('\n')&&!hasFmt(txt))return all;
+  const rp=m[1]||'',R=(add,body)=>`<w:r${at||''}>${rprWith(rp,add)}${body}</w:r>`,T=t=>`<w:t xml:space="preserve">${xmlEsc(t)}</w:t>`;
+  return txt.split('\n').map((ln,li)=>{let head=false;const hm=ln.match(/^\s*#{2,3}\s+(.*)$/);if(hm){head=true;ln=hm[1]}
+    const body=runGroups(boldRuns(ln)).map(g=>{const runs=g.rs.map(r=>{const add={};if(r.b||head){add.b='<w:b/>';add.bCs='<w:bCs/>'}if(r.i){add.i='<w:i/>';add.iCs='<w:iCs/>'}
+        if(g.href&&links){add.color='<w:color w:val="0563C1"/>';add.u='<w:u w:val="single"/>'}return R(add,T(r.t))}).join('');
+      if(!g.href)return runs;
+      if(!links){const t=g.rs.map(r=>r.t).join(''),a=g.href.replace(/^mailto:/i,'');return runs+(t.trim()===a?'':R({},T(` (${a})`)))}
+      const id='rIdHub'+(links.length+1);links.push({id,href:g.href});return `<w:hyperlink r:id="${id}" w:history="1">${runs}</w:hyperlink>`}).join('');
+    return (li?R({},'<w:br/>'):'')+body}).join('')})}
+const docxBold=xml=>docxRich(xml,null);
 /* ---- Scope & Vision .docx from the IIH template ---- */
 const TPL_CACHE={};
 async function loadTpl(lang){if(!TPL_CACHE[lang]){const r=await fetch('tpl/scope_'+lang+'.json');if(!r.ok)throw new Error('template');TPL_CACHE[lang]=await r.json()}return TPL_CACHE[lang]}
 async function buildScopeDocx(sc,lang){
-  const T=await loadTpl(lang), enc=new TextEncoder(), files=[];
-  const fill=(x,obj)=>x.replace(/{{([\w.]+)}}/g,(m,k)=>xmlEsc(plainTxt(k==='.'?obj:(obj[k]??''))));
+  const T=await loadTpl(lang), enc=new TextEncoder(), files=[], links=[];
+  const fill=(x,obj)=>x.replace(/{{([\w.]+)}}/g,(m,k)=>xmlEsc(listTxt(k==='.'?obj:(obj[k]??''))));
   const lists=['drivers','problems','value','inScope','outScope','assumptions','constraints'];
   for(const [name,part] of Object.entries(T.parts)){
     if(part.b){files.push({name,data:b64bytes(part.b)});continue}
@@ -34,10 +55,12 @@ async function buildScopeDocx(sc,lang){
         if(!items.length)items=[lists.includes(bn)?'—':{}];
         x=x.replace('@@'+bn+'@@',items.map(it=>fill(blk.xml,it)).join(''));
       }
-      x=fill(x,sc);
+      x=fill(x,sc);x=docxRich(x,name==='word/document.xml'?links:null);
     }
     files.push({name,data:enc.encode(x)});
   }
+  if(links.length){const rf=files.find(f=>f.name==='word/_rels/document.xml.rels');if(rf){const t=new TextDecoder().decode(rf.data);
+    rf.data=enc.encode(t.replace('</Relationships>',links.map(l=>`<Relationship Id="${l.id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${xmlEsc(l.href)}" TargetMode="External"/>`).join('')+'</Relationships>'))}}
   files.sort((a,b)=>a.name==='[Content_Types].xml'?-1:b.name==='[Content_Types].xml'?1:0);
   return zipStore(files);
 }

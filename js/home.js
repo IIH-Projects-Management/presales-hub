@@ -1,46 +1,69 @@
 /* ---- Release 1 of the redesign (v5.0.0): top menu with hover drop-downs, and Home ("My work") ----
    No data changes: the menu and Home read the same leads, engagements, actions and risks as before.
-   Landing page: Leadership → Insights (Leadership summary); account managers, PMs and others → Home; clients → Products. */
-const landing=()=>role==='client'?'home':(role==='leadership'&&realRole==='leadership')?'exec':'work';
+   Landing page: Leadership → Leadership summary (under Home since v5.2.0); account managers, PMs and others → Home; clients → Products. */
+/* v5.2.0: three views. Admin = Leadership (sees and edits everything); C-suite = view only, every tab, starts on the
+   Leadership summary; Sales = account managers, PMs, technical team and viewers (Home, Clients, Products, Platform guide). */
+const canExec=()=>['leadership','csuite'].includes(role)&&['leadership','csuite'].includes(realRole);
+const landing=()=>role==='client'?'home':canExec()?'exec':'work';
 function goLanding(){go(landing())}
 const ICO={chev:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
   gear:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>'};
-const canOps=()=>['leadership','lead','pm','viewer'].includes(role)&&['leadership','lead','pm','viewer'].includes(realRole);
+const canOps=()=>['leadership','csuite','lead','pm','viewer'].includes(role)&&['leadership','csuite','lead','pm','viewer'].includes(realRole);
 const canLeads=()=>!['pm','viewer','client'].includes(role);
 function mnClose(){const t=$('#tabs');if(t){t.classList.add('mn-x');if(document.activeElement&&t.contains(document.activeElement))document.activeElement.blur()}}
 function mnItem(title,sub,js,extra){return `<button type="button" class="mn-it" onclick="mnClose();${js}"><b>${title}${extra||''}</b>${sub?`<small>${sub}</small>`:''}</button>`}
 function mnGroup(key,label,on,items,cls){return `<div class="mi ${cls||''}"><button type="button" class="mt ${on?'on':''}" aria-haspopup="true" onclick="this.focus()">${label} ${ICO.chev}</button><div class="dd ${items.length<4?'one':''}" role="menu">${items.join('')}</div></div>`}
+/* v5.2.0: five header tabs (Home, Clients, Products, Platform guide, Administration). Each opens one panel with
+   headed columns and, where useful, a small "needs attention" box. Insights is removed: Leadership summary sits
+   under Home (Leadership only), Engagement dashboard under Clients, Audit trail under Administration (admins only). */
+function mnSec(h,items,cols){return items.length?`<div class="mn-sec ${cols===2?'c2':''}"><p class="mn-h">${h}</p><div class="mn-list">${items.join('')}</div></div>`:''}
+function mnAside(h,title,rows,btn,js){return `<aside class="mn-aside"><p class="mn-h">${h}</p><b class="mn-at">${title}</b>${rows.map(([t,v,c,j])=>`<button type="button" class="mn-row" onclick="mnClose();${j}"><span>${t}</span><b style="color:${c}">${v}</b></button>`).join('')}${btn?`<button type="button" class="btn primary mn-cta" onclick="mnClose();${js}">${btn}</button>`:''}</aside>`}
+function mnMega(key,label,on,secs,aside,cls){const body=secs.filter(Boolean).join('');if(!body)return '';
+  return `<div class="mi ${cls||''}"><button type="button" class="mt ${on?'on':''}" aria-haspopup="true" onclick="this.focus()">${label} ${ICO.chev}</button><div class="dd mega ${aside?'has-aside':''}" role="menu"><div class="mn-cols">${body}</div>${aside||''}</div></div>`}
 function renderTabs(){
-  const v=cur.view,n=x=>x?` <span class="n">${x}</span>`:'';let t='';
-  if(role!=='client')t+=`<div class="mi"><button type="button" class="mt ${v==='work'?'on':''}" onclick="mnClose();go('work')">${L('Home','الرئيسية')}</button></div>`;
-  if(role!=='client'){const it=[];
-    if(canLeads()){it.push(mnItem(L('Leads','الفرص'),L('Sales opportunities and their journey','فرص المبيعات ورحلتها'),"go('leads')",n(LEADS.filter(leadOpen).length)));
-      if(typeof canEditLeads==='function'&&canEditLeads())it.push(mnItem('＋ '+L('New lead','فرصة جديدة'),L('Register a new client need','تسجيل احتياج عميل جديد'),"go('leads');addLead()"))}
-    if(canOps()){const od=ACTIONS.filter(isOverdue).length;
-      it.push(mnItem(L('Client engagements','ارتباطات العملاء'),L('Dashboard of every client engagement','لوحة كل ارتباطات العملاء'),"go('eng')"),
-        mnItem(L('Client accounts','حسابات العملاء'),L('Profiles, people and engagements','الملفات والأشخاص والارتباطات'),"go('eng','accounts')"),
-        mnItem(L('Actions','الإجراءات'),L('Owners, due dates and status','المسؤولون والمواعيد والحالة'),"go('eng','actions')",od?` <span class="n" style="background:#C0392B;color:#fff">${od}</span>`:''),
-        mnItem(L('Risks and issues','المخاطر والمشكلات'),L('Open risks, blockers and dependencies','المخاطر والعوائق والاعتماديات المفتوحة'),"go('eng','risks')"),
-        mnItem(L('Decisions','القرارات'),L('Taken and pending','المتخذة والمعلقة'),"go('eng','decs')"),
-        mnItem(L('Requirements','المتطلبات'),L('What each client asked for','ما طلبه كل عميل'),"go('eng','reqs')"))}
-    else if(role==='presales'){const mine=ACTIONS.filter(a=>a.ownerUid===ME.id&&openA(a)).length;it.push(mnItem(L('My actions','إجراءاتي'),L('What you owe clients and colleagues','ما عليك للعملاء والزملاء'),"go('eng','actions','mine')",n(mine)))}
-    if(it.length)t+=mnGroup('clients',L('Clients','العملاء'),['leads','lead','eng'].includes(v)&&!(v==='eng'&&['stages','audit'].includes(cur.prod)),it)}
-  {const ps=PRODUCTS.filter(p=>role!=='client'||p.status!=='Draft');const it=ps.map(p=>mnItem(esc(p.name)+(p.status==='Draft'?` <span class="pill" style="font-size:10px">${L('Draft','مسودة')}</span>`:''),esc(PT(p,'cat')||''),`go('product','${p.id}')`));
-    it.push(mnItem(L('All products','كل المنتجات'),L('The product library','مكتبة المنتجات'),"go('home')"));
-    if(role!=='client')it.push(mnItem(L('Product finder','مكتشف المنتج'),L('Match a client need to products','طابق احتياج العميل مع المنتجات'),"go('finder')"),mnItem(L('Templates','القوالب'),L('Scope & Vision, delivery timeline','النطاق والرؤية، الجدول الزمني'),"go('templates')"));
-    t+=mnGroup('products',L('Products','المنتجات'),['home','product','finder','templates','pedit'].includes(v),it,'wide')}
-  if(role==='leadership'&&realRole==='leadership')t+=mnGroup('insights',L('Insights','المؤشرات'),v==='exec'||(v==='eng'&&cur.prod==='audit'),[
-    mnItem(L('Leadership summary','ملخص القيادة'),L('Pipeline, owners, wins, risks and the management email','خط الفرص والمسؤولون والفوز والمخاطر ورسالة الإدارة'),"go('exec')"),
-    mnItem(L('Engagement dashboard','لوحة الارتباطات'),L('Health of every client engagement','سلامة كل ارتباطات العملاء'),"go('eng')"),
-    mnItem(L('Audit trail','سجل التدقيق'),L('Who changed what, and when','من غيّر ماذا ومتى'),"go('eng','audit')")]);
-  if(role!=='client')t+=mnGroup('guide',L('Platform guide','دليل المنصة'),v==='setup',[
-    mnItem(L('Platform guide','دليل المنصة'),L('Help centre by role and by area','مركز المساعدة حسب الدور والمجال'),"HELP_ART=null;go('setup')"),
-    mnItem(L('Formatting text','تنسيق النص'),L('Bold, bullets and numbers','الغامق والنقاط والترقيم'),"openHelp('formatting')"),
-    mnItem(L('Opportunities and roadmap','الفرص وخارطة الطريق'),L('Register, goals, phases and documents','السجل والأهداف والمراحل والوثائق'),"openHelp('lead-opps')"),
-    mnItem(L('Lead tabs','تبويبات الفرصة'),L('What each tab of a lead is for','الغرض من كل تبويب في الفرصة'),"openHelp('lead-tabs')")]);
-  if(role!=='client'){const it=[mnItem(L('Access levels','مستويات الوصول'),L('Who can see and edit what','من يرى ويعدّل ماذا'),"go('users')")];
-    if(realRole==='leadership'&&canOps())it.push(mnItem(L('Engagement stages','مراحل الارتباط'),L('Names, colours and exit criteria','الأسماء والألوان ومعايير الخروج'),"go('eng','stages')"));
-    t+=`<div class="mi set"><button type="button" class="mt ${v==='users'||(v==='eng'&&cur.prod==='stages')?'on':''}" aria-haspopup="true" aria-label="${L('Settings','الإعدادات')}" title="${L('Settings','الإعدادات')}" onclick="this.focus()">${ICO.gear}</button><div class="dd one end" role="menu">${it.join('')}</div></div>`}
+  const v=cur.view,n=x=>x?` <span class="n">${x}</span>`:'',sub=cur.prod;let t='';
+  const lead=canExec();
+  if(role!=='client'){
+    if(lead)t+=mnMega('home',L('Home','الرئيسية'),v==='work'||v==='exec',[mnSec(L('HOME','الرئيسية'),[
+      mnItem(L('My work','عملي'),L('Your actions, follow-ups, risks and what is coming up','إجراءاتك ومتابعاتك ومخاطرك والقادم'),"go('work')"),
+      mnItem(L('Leadership summary','ملخص القيادة'),L('Pipeline, forecast, owners, wins, risks, e-mail and deck','خط الفرص والتوقعات والمسؤولون والفوز والمخاطر والبريد والعرض'),"go('exec')")])],'','narrow');
+    else t+=`<div class="mi"><button type="button" class="mt ${v==='work'?'on':''}" onclick="mnClose();go('work')">${L('Home','الرئيسية')}</button></div>`}
+  /* v5.2.0 (29 Dec): Clients has three items — accounts not yet promoted, leads, client engagements. Actions, commitments,
+     requirements, decisions and risks now live inside Client engagements. */
+  if(role!=='client'){const items=[];let aside='';
+    if(canOps()){const np=Object.values(typeof ACC!=='undefined'?ACC:{}).filter(a=>!accPromoted(a)&&!a.notPromoted).length;
+      items.push(mnItem(L('Client accounts','حسابات العملاء'),L('Clients not yet promoted to a lead','عملاء لم يُرقَّوا بعد إلى فرصة'),"accView='np';go('eng','accounts')",n(np)))}
+    if(canLeads())items.push(mnItem(L('Leads','الفرص'),L('Every lead on the pipeline board, with stage timers','كل الفرص على لوحة المسار مع مؤقتات المراحل'),"go('leads')",n(LEADS.filter(leadOpen).length)));
+    if(canOps()){items.push(mnItem(L('Client engagements','ارتباطات العملاء'),L('Dashboard, engagements, actions & commitments, client requirements, decisions, risks & blockers','لوحة المتابعة والارتباطات والإجراءات والالتزامات ومتطلبات العميل والقرارات والمخاطر والعوائق'),"go('eng','dash')"));
+      const od=ACTIONS.filter(isOverdue).length,blk=(typeof RISKS!=='undefined'?RISKS:[]).filter(r=>r.type==='blocker'&&!['closed','resolved'].includes(r.status)).length;
+      const rows=[[L('Overdue actions','إجراءات متأخرة'),od,od?'#B3261E':'#1E6B40',"go('eng','actions')"],[L('Open blockers','عوائق مفتوحة'),blk,blk?'#B3261E':'#1E6B40',"go('eng','risks')"]];
+      if(canLeads()){const red=LEADS.filter(l=>leadOpen(l)&&tLevel(l.stage,leadDays(l))==='red').length;rows.push([L('Leads past their stage timer','فرص تجاوزت مؤقت مرحلتها'),red,red?'#B3261E':'#1E6B40',"leadView='board';go('leads')"])}
+      aside=mnAside(L('NEEDS ATTENTION','يحتاج إلى اهتمام'),L('Across your clients today','لدى عملائك اليوم'),rows,L('Open My work','افتح عملي'),"go('work')")}
+    else if(role==='presales'){const mine=ACTIONS.filter(a=>a.ownerUid===ME.id&&openA(a)).length;items.push(mnItem(L('My actions','إجراءاتي'),L('What you owe clients and colleagues','ما عليك للعملاء والزملاء'),"go('eng','actions','mine')",n(mine)))}
+    t+=mnMega('clients',L('Clients','العملاء'),['leads','lead','eng'].includes(v),[mnSec(L('CLIENTS','العملاء'),items)],aside,'wide')}
+  {const ps=PRODUCTS.filter(p=>role!=='client'||p.status!=='Draft'),by=id=>ps.find(p=>p.id===id);
+    /* same grouping and logos as the product library (vHome): Qiyas four integrated products, intelligence layer, platform capabilities, more IIH products */
+    const pi=p=>`<button type="button" class="mn-it mn-prod" style="--c:${p.color}" onclick="mnClose();go('product','${p.id}')"><span class="mn-logo">${logoImg(p,p.logo==='qiyas'?18:26)}</span><span class="mn-pt"><b>${esc(p.name)}${p.status==='Draft'?` <span class="pill" style="font-size:10px">${L('Draft','مسودة')}</span>`:''}</b><small>${esc(PT(p,'cat')||'')}</small></span></button>`;
+    const core=['mape','hasad','pulse','uno'].map(by).filter(Boolean),intel=['cockpit'].map(by).filter(Boolean),plat=['agent','datahub'].map(by).filter(Boolean),
+      other=ps.filter(p=>!['cockpit','mape','hasad','pulse','uno','agent','datahub'].includes(p.id));
+    const tools=[mnItem(L('All products','كل المنتجات'),L('The product library','مكتبة المنتجات'),"go('home')")];
+    if(role!=='client')tools.push(mnItem(L('Product finder','مكتشف المنتج'),L('Match a client need to products','طابق احتياج العميل مع المنتجات'),"go('finder')"),mnItem(L('Templates','القوالب'),L('Scope & Vision, delivery timeline','النطاق والرؤية، الجدول الزمني'),"go('templates')"));
+    const qh=`<img src="${LOGOS.qiyas}" alt="Qiyas AI" class="mn-qlogo"> ${L('FOUR INTEGRATED PRODUCTS','أربعة منتجات متكاملة')}`;
+    const aside=role==='client'?'':mnAside(L('START HERE','ابدأ من هنا'),L('Not sure which product fits?','لست متأكداً أي منتج يناسب؟'),[[L('Products ready to sell','منتجات جاهزة للبيع'),ps.filter(p=>p.status!=='Draft').length,'#1E6B40',"go('home')"],[L('Products in preparation','منتجات قيد الإعداد'),ps.filter(p=>p.status==='Draft').length,'#8A5300',"go('home')"]],L('Open Product finder','افتح مكتشف المنتج'),"go('finder')");
+    t+=mnMega('products',L('Products','المنتجات'),['home','product','finder','templates','pedit'].includes(v),
+      [mnSec(qh,core.map(pi),2),mnSec(L('INTELLIGENCE LAYER','طبقة الذكاء'),intel.map(pi))+mnSec(L('PLATFORM CAPABILITIES','قدرات المنصة'),plat.map(pi)),mnSec(L('MORE IIH PRODUCTS','منتجات أخرى من IIH'),other.map(pi),other.length>4?2:1),mnSec(L('TOOLS','الأدوات'),tools)],aside,'wide')}
+  if(role!=='client')t+=mnMega('guide',L('Platform guide','دليل المنصة'),v==='setup',[
+    mnSec(L('START','ابدأ'),[mnItem(L('Platform guide','دليل المنصة'),L('Help centre by role and by area','مركز المساعدة حسب الدور والمجال'),"HELP_ART=null;go('setup')"),
+      mnItem(L('Frequently asked questions','الأسئلة الشائعة'),L('Short answers, by topic','إجابات قصيرة حسب الموضوع'),"openHelp('faq')")]),
+    mnSec(L('POPULAR ARTICLES','مقالات شائعة'),[mnItem(L('Formatting text','تنسيق النص'),L('Bold, italics, headings, lists and links','الغامق والمائل والعناوين والقوائم والروابط'),"openHelp('formatting')"),
+      mnItem(L('Opportunities and roadmap','الفرص وخارطة الطريق'),L('Register, goals, phases and documents','السجل والأهداف والمراحل والوثائق'),"openHelp('lead-opps')"),
+      mnItem(L('Lead tabs','تبويبات الفرصة'),L('What each tab of a lead is for','الغرض من كل تبويب في الفرصة'),"openHelp('lead-tabs')")])]);
+  if(isAdmin())t+=mnMega('admin',L('Portal settings','إعدادات المنصة'),['users','astages','atimers','aaudit','aks'].includes(v),[mnSec(L('PORTAL SETTINGS AND CONFIGURATIONS · ADMINS ONLY','إعدادات المنصة والتهيئة · للمسؤولين فقط'),[
+    mnItem(L('Access levels','مستويات الوصول'),L('Roles, invitations, sign-ups and domains','الأدوار والدعوات والتسجيلات والنطاقات'),"go('users')"),
+    mnItem(L('Engagement stages','مراحل الارتباط'),L('Names, colours and exit criteria','الأسماء والألوان ومعايير الخروج'),"go('astages')"),
+    mnItem(L('Stage timers','مؤقتات المراحل'),L('Green, orange and red days for each stage','أيام الأخضر والبرتقالي والأحمر لكل مرحلة'),"go('atimers')"),
+    mnItem(L('Knowledge score','درجة المعرفة'),L('How ready each product\'s content is for presales','مدى جاهزية محتوى كل منتج لفريق ما قبل البيع'),"go('aks')"),
+    mnItem(L('Audit trail','سجل التدقيق'),L('Who changed what, and when','من غيّر ماذا ومتى'),"go('aaudit')")])],'','narrow end');
   const tb=$('#tabs');tb.innerHTML=t;tb.onmouseleave=()=>tb.classList.remove('mn-x');tb.onfocusin=null;
   if(!tb._k){tb._k=1;tb.addEventListener('keydown',e=>{if(e.key==='Escape'){mnClose();setTimeout(()=>tb.classList.remove('mn-x'),300)}})}
   setTimeout(()=>tb.classList.remove('mn-x'),400);

@@ -4,7 +4,7 @@
    Goals, roadmap phases, documents on file and the first-meeting date sit beside the register.
    All of it is stored inside the lead (commercial collection); only the client profile is copied to the account. */
 const OPP_TYPES=[['ready','Ready product','منتج جاهز'],['custom','Customise an existing product','تخصيص منتج قائم'],['build','Build and customise','بناء وتخصيص'],['consult','Consulting service','خدمة استشارية']];
-const OPP_ST=[['open','Open','مفتوحة'],['onhold','On hold','معلّقة'],['won','Won','تم الفوز'],['lost','Lost','لم تنجح']];
+const OPP_ST=[['open','Open','مفتوحة'],['qualified','Qualified','مؤهلة'],['onhold','On hold','معلّقة'],['won','Won','تم الفوز'],['lost','Lost','لم تنجح']];
 const DOC_LANGS=[['ar','Arabic','عربي'],['en','English','إنجليزي'],['ar+en','Arabic and English','عربي وإنجليزي']];
 const oppT=k=>{const t=OPP_TYPES.find(x=>x[0]===k)||OPP_TYPES[0];return L(t[1],t[2])};
 const oppS=k=>{const t=OPP_ST.find(x=>x[0]===k)||OPP_ST[0];return L(t[1],t[2])};

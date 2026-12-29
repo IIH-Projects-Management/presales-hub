@@ -40,25 +40,39 @@ const periodLabel=()=>L(`last ${execPeriod} days`,`آخر ${execPeriod} يوما
 
 /* ---- the page ---- */
 function vExec(){
-  if(role!=='leadership'||realRole!=='leadership')return `<div class="card" style="text-align:center;padding:40px"><div style="font-size:34px">🔒</div><h2>${L('Leadership only','للقيادة فقط')}</h2></div>`;
+  if(!canExec())return `<div class="card" style="text-align:center;padding:40px"><div style="font-size:34px">🔒</div><h2>${L('Leadership only','للقيادة فقط')}</h2></div>`;
   if(dbState!=='live')return dbBanner();
   const D=execData(),N=execNotes();
   const kpi=(t,v,s,c)=>`<div class="card kpi-c" style="${c?`border-top:4px solid ${c}`:''}"><span class="muted small">${t}</span><b>${v}</b><span class="small muted">${s}</span></div>`;
   const maxN=Math.max(1,...D.stages.map(s=>s.n)), maxP=Math.max(1,...D.products.map(p=>p.n));
   const leadLink=l=>`<a class="lk" href="javascript:go('lead','${l.id}')">${esc(l.org||L('(no name)','(بدون اسم)'))}</a>`;
   const list=(arr,f,empty)=>arr.length?arr.map(f).join(''):`<div class="small muted">${empty}</div>`;
-  return `<div class="page-hd"><div><span class="pill" style="background:#6B009D;color:#fff">★ ${L('Leadership','القيادة')}</span><h1 style="margin-top:6px">${L('Leadership summary','ملخص القيادة')}</h1>
-    <p class="muted">${L('Where every lead stands, what moved and what needs attention. Visible to Leadership only.','أين تقف كل فرصة، وما الذي تحرك، وما الذي يحتاج إلى اهتمام. يظهر للقيادة فقط.')} · ${L('As of','حتى تاريخ')} ${fmtDate(D.today)}</p></div>
-   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-    <select class="txt" style="width:auto" onchange="execPeriod=+this.value;render()">${[7,14,30,90].map(n=>`<option value="${n}" ${n===execPeriod?'selected':''}>${L(`Last ${n} days`,`آخر ${n} يوماً`)}</option>`).join('')}</select>
-    <button class="btn" onclick="execEmail()">✉ ${L('Update e-mail','بريد التحديث')}</button>
-    <button class="btn primary" onclick="execDeck()">⬇ ${L('Progress deck (PowerPoint)','عرض التقدم (PowerPoint)')}</button></div></div>
-  ${!D.total?`<div class="note-info">${L('No leads yet. The summary, e-mail and deck fill in automatically as the team adds leads.','لا توجد فرص بعد. يمتلئ الملخص والبريد والعرض تلقائياً عند إضافة الفريق للفرص.')}</div>`:''}
-  <div class="grid g4" style="margin-bottom:14px">
-   ${kpi(L('Open leads','الفرص المفتوحة'),D.open.length,`+${D.newP.length} ${L('new','جديدة')} · ${periodLabel()}`,'#6B009D')}
-   ${kpi(L('Open pipeline','قيمة الفرص المفتوحة'),pipeV(D,D.pipe),`${L('Weighted','مرجّح')}: ${pipeV(D,D.wtd)}${D.noVal?`<br><span class="late">⚠ ${noValNote(D)}</span>`:''}`,'#8E2DBA')}
-   ${kpi(L('Won','تم الفوز'),sar(D.wonV),`${D.won.length} ${L('deals','صفقة')} · ${D.wonP.length} ${L('in period','خلال الفترة')}`,'#25A27F')}
-   ${kpi(L('Win rate','نسبة الفوز'),D.winRate==null?'—':D.winRate+'%',`${D.won.length} ${L('won','فوز')} / ${D.lost.length} ${L('lost','خسارة')}`,'#C9A24B')}</div>
+  /* v5.2.0: elegant overview for Leadership and C-suite — a plain-language headline, four explained KPI cards and a
+     delivery snapshot. Every figure is calculated from the stored leads and engagements, as before. */
+  const ico=d=>`<span class="xk-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg></span>`;
+  const xk=(icon,t,v,expl,sub,c,js)=>`<button type="button" class="card xk" style="--c:${c}" onclick="${js}">${ico(icon)}<span class="xk-t">${t}</span><b class="xk-v">${v}</b><span class="xk-e">${expl}</span>${sub?`<span class="xk-s">${sub}</span>`:''}</button>`;
+  const hr=new Date().getHours(),hi=hr<12?L('Good morning','صباح الخير'):hr<17?L('Good afternoon','مساء الخير'):L('Good evening','مساء الخير');
+  const story=!D.total?L('No leads yet. Figures fill in automatically as the team adds leads.','لا توجد فرص بعد. تمتلئ الأرقام تلقائياً عند إضافة الفريق للفرص.')
+    :L(`${D.open.length} open lead${D.open.length===1?'':'s'} worth ${pipeV(D,D.pipe)}. Based on each lead's chance of winning, we expect about ${pipeV(D,D.wtd)}. In the ${periodLabel()}: ${D.newP.length} new, ${D.wonP.length} won, ${D.lostP.length} lost.`,
+       `${D.open.length} فرصة مفتوحة بقيمة ${pipeV(D,D.pipe)}. وبحسب احتمالية فوز كل فرصة نتوقع نحو ${pipeV(D,D.wtd)}. خلال ${periodLabel()}: ${D.newP.length} جديدة و${D.wonP.length} فوز و${D.lostP.length} خسارة.`);
+  const es=typeof ENG!=='undefined'?Object.values(ENG):[],hc={ontrack:0,atrisk:0,blocked:0,hold:0};
+  const act=es.filter(e=>(e.outcome||'active')==='active'||e.outcome==='onhold');
+  act.forEach(e=>{try{const h=engHealth(e).s;if(h in hc)hc[h]++}catch(x){}});
+  const dstg=typeof stages==='function'?stages().map(st=>({...st,n:act.filter(e=>curStage(e)===st.id).length})):[];
+  const delivery=act.length?`<div class="card xd"><div class="xd-hd"><div><h3 class="h3s" style="margin:0">${L('Delivery at a glance','التنفيذ في لمحة')}</h3><span class="small muted">${act.length} ${L('active client engagements, by stage and health','ارتباط عميل نشط حسب المرحلة والسلامة')}</span></div>
+     <div class="xd-health">${[['ontrack',L('On track','على المسار'),'#1E8E5A'],['atrisk',L('At risk','معرّض للخطر'),'#C77700'],['blocked',L('Blocked','متوقف'),'#C0392B'],['hold',L('On hold','معلّق'),'#6E6A7C']].map(([k,t,c])=>`<button type="button" class="xd-chip" style="--c:${c}" onclick="go('eng','dash')"><b>${hc[k]}</b>${t}</button>`).join('')}</div></div>
+     <div class="xd-bar" role="img" aria-label="${L('Engagements by stage','الارتباطات حسب المرحلة')}">${dstg.filter(x=>x.n).map(x=>`<span style="flex:${x.n};background:${x.c||'#6B009D'}" title="${esc(L(x.en,x.ar))}: ${x.n}"></span>`).join('')}</div>
+     <div class="xd-leg">${dstg.map(x=>`<span><i style="background:${x.c||'#6B009D'}"></i>${esc(L(x.en,x.ar))} <b>${x.n}</b></span>`).join('')}</div></div>`:'';
+  return `<section class="xh"><div class="xh-txt"><span class="xh-tag">★ ${L('Leadership summary','ملخص القيادة')}${role==='csuite'?' · '+L('view only','للعرض فقط'):''}</span>
+     <h1>${hi}${L(', ','، ')}${esc((ME.name||'').split(' ')[0]||'')}</h1><p class="xh-story">${story}</p>${D.noVal?`<p class="xh-warn">⚠ ${noValNote(D)}</p>`:''}<span class="xh-asof">${L('Calculated from live records','محسوب من السجلات الحية')} · ${L('As of','حتى تاريخ')} ${fmtDate(D.today)}</span></div>
+    <div class="xh-ctl"><label class="sr-only" for="xPer">${L('Period','الفترة')}</label><select id="xPer" class="txt" onchange="execPeriod=+this.value;render()">${[7,14,30,90].map(n=>`<option value="${n}" ${n===execPeriod?'selected':''}>${L(`Last ${n} days`,`آخر ${n} يوماً`)}</option>`).join('')}</select>
+     <button class="btn xh-b" onclick="execEmail()">✉ ${L('Update e-mail','بريد التحديث')}</button><button class="btn xh-b xh-p" onclick="execDeck()">⬇ ${L('Progress deck','عرض التقدم')}</button></div></section>
+  <div class="grid g4 xks">
+   ${xk('M3 3h18v4H3zM5 7v13h14V7M9 12h6',L('Open leads','الفرص المفتوحة'),D.open.length,L('Opportunities still being worked','فرص ما زال العمل عليها جارياً'),`+${D.newP.length} ${L('new','جديدة')} · ${periodLabel()}`,'#6B009D',"go('leads')")}
+   ${xk('M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6',L('Open pipeline','قيمة الفرص المفتوحة'),pipeV(D,D.pipe),L('Total value of open leads','إجمالي قيمة الفرص المفتوحة'),`${L('Expected','المتوقع')}: ${pipeV(D,D.wtd)}`,'#8E2DBA',"go('leads')")}
+   ${xk('M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3',L('Won','تم الفوز'),sar(D.wonV),L('Value of deals won to date','قيمة الصفقات المكسوبة حتى الآن'),`${D.won.length} ${L('deals','صفقة')} · ${D.wonP.length} ${L('in period','خلال الفترة')}`,'#1E8E5A',"go('leads')")}
+   ${xk('M12 2a10 10 0 1 0 10 10H12zM15 2.5A10 10 0 0 1 21.5 9H15z',L('Win rate','نسبة الفوز'),D.winRate==null?'—':D.winRate+'%',L('Won out of all decided deals','الفوز من كل الصفقات المحسومة'),`${D.won.length} ${L('won','فوز')} / ${D.lost.length} ${L('lost','خسارة')}`,'#C9A24B',"go('leads')")}</div>
+  ${delivery}
   <div class="grid g2" style="margin-bottom:14px">
    <div class="card"><h3 class="h3s">${L('Pipeline by stage','الفرص حسب المرحلة')}</h3>${D.stages.map(s=>`<div class="ob"><span style="min-width:150px">${esc(s.name)}</span><i style="width:${Math.round(s.n/maxN*200)}px;background:${s.c};min-width:${s.n?4:0}px"></i><b>${s.n}</b><span class="small muted" style="margin-inline-start:auto">${s.v?sar(s.v):''}</span></div>`).join('')}</div>
    <div class="card"><h3 class="h3s">${L('Demand by product (open leads)','الطلب حسب المنتج (الفرص المفتوحة)')}</h3>${list(D.products,p=>`<div class="ob"><span style="min-width:150px">${esc(p.name)}</span><i style="width:${Math.round(p.n/maxP*200)}px;background:${p.c};min-width:${p.n?4:0}px"></i><b>${p.n}</b><span class="small muted" style="margin-inline-start:auto">${p.v?sar(p.v):''}${p.won?` · 🏆 ${p.won}`:''}</span></div>`,L('No products linked to leads yet.','لا توجد منتجات مرتبطة بالفرص بعد.'))}</div></div>
@@ -76,9 +90,9 @@ function vExec(){
   <div class="grid g2" style="margin-bottom:14px">
    <div class="card"><h3 class="h3s">📅 ${L('Coming up (next 14 days)','القادم (خلال 14 يوماً)')}</h3>${list(D.upcoming.slice(0,10),l=>`<div class="fu-row" onclick="go('lead','${l.id}')"><span class="small muted" style="min-width:82px">${esc(l.nextDate)}</span><b>${esc(l.org||'')}</b><span class="muted small">— ${esc(l.nextStep||'')}</span><span style="flex:1"></span><span class="small muted">${esc(l.owner||'')}</span></div>`,L('Nothing scheduled.','لا يوجد شيء مجدول.'))}</div>
    <div class="card"><h3 class="h3s">👤 ${L('By owner','حسب المسؤول')}</h3>${D.owners.length?`<table class="users"><tr><th>${L('Owner','المسؤول')}</th><th>${L('Open','مفتوحة')}</th><th>${L('Pipeline','القيمة')}</th><th>${L('Overdue','متأخرة')}</th></tr>${D.owners.map((o,k)=>{const x=OWNX.has(o.o);return `<tr class="own-row" style="cursor:pointer" onclick="ownToggle(${esc(JSON.stringify(o.o))})" title="${L('Show the leads','عرض الفرص')}"><td><span class="muted">${x?'▾':'▸'}</span> <b class="lk">${esc(o.o)}</b></td><td>${o.n}</td><td>${o.anyVal?sar(o.v):L('Not set','غير محددة')}${o.anyVal&&o.noVal?` <span class="small late">+${o.noVal} ${L('not set','غير محددة')}</span>`:''}</td><td class="${o.late?'late':''}">${o.late}</td></tr>${x?`<tr><td colspan="4" style="background:var(--soft);padding:8px 14px">${o.leads.map(l=>`<div class="fu-row" onclick="go('lead','${l.id}')"><b>${esc(l.org||L('(no name)','(بدون اسم)'))}</b><span class="small muted">${esc(stageName(l.stage))} · ${leadHasVal(l)?sar(leadVal(l)):L('Not set','غير محددة')}</span><span style="flex:1"></span><span class="small ${l.nextDate&&l.nextDate<D.today?'late':'muted'}">${l.nextDate&&l.nextDate<D.today?'⚠ ':''}${esc(l.nextStep||'—')}${l.nextDate?' · '+esc(l.nextDate):''}</span></div>`).join('')}</td></tr>`:''}`}).join('')}</table>`:`<div class="small muted">—</div>`}</div></div>
-  <div class="card" style="border-top:4px solid #6B009D"><h3 class="h3s">✍ ${L('Your message for the e-mail and deck','رسالتك للبريد والعرض')}</h3><p class="small muted" style="margin-top:0">${L('Optional. Saved on this device only, and added to the update e-mail and the deck.','اختياري. يُحفظ على هذا الجهاز فقط، ويُضاف إلى بريد التحديث والعرض.')}</p>
+  ${role==='csuite'?'':`<div class="card" style="border-top:4px solid #6B009D"><h3 class="h3s">✍ ${L('Your message for the e-mail and deck','رسالتك للبريد والعرض')}</h3><p class="small muted" style="margin-top:0">${L('Optional. Saved on this device only, and added to the update e-mail and the deck.','اختياري. يُحفظ على هذا الجهاز فقط، ويُضاف إلى بريد التحديث والعرض.')}</p>
    <div class="grid g2"><div class="field"><label>${L('Key message / highlights','الرسالة الرئيسية / أبرز النقاط')}</label><textarea class="txt" rows="4" oninput="setExecNote('msg',this.value)" placeholder="${L('e.g. Two demos completed this week; Ministry of Culture moved to proposal.','مثال: أنجزنا عرضين توضيحيين هذا الأسبوع؛ وانتقلت وزارة الثقافة إلى مرحلة العرض.')}">${esc(N.msg||'')}</textarea></div>
-   <div class="field"><label>${L('Decisions or support needed from leadership','القرارات أو الدعم المطلوب من القيادة')}</label><textarea class="txt" rows="4" oninput="setExecNote('ask',this.value)" placeholder="${L('One per line','بند في كل سطر')}">${esc(N.ask||'')}</textarea></div></div></div>`;
+   <div class="field"><label>${L('Decisions or support needed from leadership','القرارات أو الدعم المطلوب من القيادة')}</label><textarea class="txt" rows="4" oninput="setExecNote('ask',this.value)" placeholder="${L('One per line','بند في كل سطر')}">${esc(N.ask||'')}</textarea></div></div></div>`}`;
 }
 
 /* ---- update e-mail ---- */
@@ -108,7 +122,7 @@ ${D.products.length?`${h(L('Demand by product','الطلب حسب المنتج')
 ${h(L('What moved','ما الذي تحرك')+' · '+periodLabel())}${ul(moved)}
 ${h(L('Top opportunities','أهم الفرص'))}${ul(D.top.slice(0,5).map(leadLine))}
 ${h(L('Needs attention','يحتاج إلى اهتمام'))}${ul(attn)}
-${asks.length?`${h(L('Decisions / support needed','القرارات / الدعم المطلوب'))}${ul(asks.map(x=>inlTxt(stripBullet(x))))}`:''}
+${asks.length?`${h(L('Decisions / support needed','القرارات / الدعم المطلوب'))}${ul(asks.map(x=>inlTxt(stripBullet(x).replace(/^\s*#{2,3}\s+/,''))))}`:''}
 ${h(L('Coming up (next 14 days)','القادم (خلال 14 يوماً)'))}${ul(D.upcoming.slice(0,6).map(l=>`${esc(l.nextDate)} — <b>${esc(l.org||'')}</b>: ${esc(l.nextStep||'')}`))}
 <p style="${S}margin-top:18px">${L('Full details are in the Presales Hub','التفاصيل الكاملة في مركز ما قبل البيع')}: <a href="${hub}#exec">${hub}#exec</a></p>
 <p style="${S}">${L('Best regards,','مع خالص التحية،')}<br>${esc(ME.name||ME.email)}</p></div>`;
@@ -197,11 +211,11 @@ async function execDeck(){
     K.forEach(([t,v,sb],i)=>darkCard(s,X(0.6+(i%2)*3.15,3.0),2.0+Math.floor(i/2)*2.45,3.0,2.25,t,v,sb,i===2?'7FE0BE':W));
     s.addShape(pptx.ShapeType.roundRect,{x:X(7.1,5.63),y:2.0,w:5.63,h:4.7,fill:{color:LI},line:{color:LI},rectRadius:0.12});
     s.addText(L('Highlights','أبرز النقاط'),T({x:X(7.4,5),y:2.2,w:5,h:0.45,fontSize:16,bold:true,fontFace:FB,color:V}));
-    const hl=[...(N.msg?N.msg.split('\n').filter(x=>x.trim()).map(x=>stripBullet(plainTxt(x))):[]),
+    const hl=[...(N.msg?N.msg.split('\n').filter(x=>x.trim()).map(x=>stripBullet(x)):[]),
       `${D.newP.length} ${L('new leads','فرص جديدة')}, ${D.wonP.length} ${L('won','فوز')}, ${D.lostP.length} ${L('lost','خسارة')} · ${periodLabel()}`,
       D.overdue.length?`${L('Overdue follow-ups','متابعات متأخرة')}: ${D.overdue.length}`:L('No overdue follow-ups','لا توجد متابعات متأخرة'),
       ...(D.top[0]?[`${L('Largest open opportunity','أكبر فرصة مفتوحة')}: ${D.top[0].org}${leadVal(D.top[0])?' ('+sar(leadVal(D.top[0]))+')':''}`]:[])];
-    s.addText(hl.map(t=>({text:t,options:{bullet:{code:'25A0'},breakLine:true}})),T({x:X(7.4,5.1),y:2.7,w:5.1,h:3.8,fontSize:14,valign:'top',paraSpaceAfter:8}));
+    s.addText(pptBul(hl),T({x:X(7.4,5.1),y:2.7,w:5.1,h:3.8,fontSize:14,valign:'top',paraSpaceAfter:8}));
 
     // 3 Pipeline by stage
     s=slide(L('Pipeline by stage','الفرص حسب المرحلة'),L('Number of leads in each stage, with total value','عدد الفرص في كل مرحلة مع إجمالي القيمة'));
@@ -230,11 +244,11 @@ async function execDeck(){
     // 7 Attention and decisions
     s=slide(L('Needs attention & decisions','ما يحتاج إلى اهتمام وقرارات'),L('Where leadership support can unblock progress','حيث يمكن لدعم القيادة تسريع التقدم'));
     const att=[...D.overdue.map(l=>`${L('Overdue','متأخرة')}: ${l.org} — ${l.nextStep||''} (${l.nextDate}, ${l.owner||L('unassigned','غير مسند')})`),...D.stale.filter(l=>!D.overdue.includes(l)).map(l=>`${L('No update for 14+ days','دون تحديث لأكثر من 14 يوماً')}: ${l.org}`),...D.noNext.map(l=>`${L('No next step','لا توجد خطوة تالية')}: ${l.org}`)].slice(0,8);
-    const asks=(N.ask||'').split('\n').map(x=>stripBullet(plainTxt(x.trim()))).filter(Boolean);
+    const asks=(N.ask||'').split('\n').map(x=>stripBullet(x.trim())).filter(Boolean);
     const box=(x,title,items,dark,emptyT)=>{x=X(x,5.98);s.addShape(pptx.ShapeType.roundRect,{x,y:1.95,w:5.98,h:4.85,fill:{color:dark?PN:LI},line:{color:dark?PN:LI},rectRadius:0.12});
       s.addImage({data:GS,x:x+0.3,y:2.2,w:0.7,h:0.05});
       s.addText(title,T({x:x+0.3,y:2.32,w:5.4,h:0.5,fontSize:17,bold:true,fontFace:FB,color:dark?W:V}));
-      s.addText(items.length?items.map(t=>({text:t,options:{bullet:{code:'25A0'},breakLine:true}})):[{text:emptyT,options:{italic:true}}],T({x:x+0.3,y:2.9,w:5.4,h:3.7,fontSize:13,valign:'top',paraSpaceAfter:6,color:dark?'E6E1EE':INK}))};
+      s.addText(items.length?pptBul(items):[{text:emptyT,options:{italic:true}}],T({x:x+0.3,y:2.9,w:5.4,h:3.7,fontSize:13,valign:'top',paraSpaceAfter:6,color:dark?'E6E1EE':INK}))};
     box(0.6,L('Needs attention','يحتاج إلى اهتمام'),att,false,L('Nothing overdue or stalled.','لا يوجد ما هو متأخر أو متوقف.'));
     box(6.75,L('Decisions / support needed','القرارات / الدعم المطلوب'),asks,true,L('No decisions requested this period.','لا توجد قرارات مطلوبة في هذه الفترة.'));
 
@@ -264,3 +278,7 @@ const pipeV=(D,v)=>D.open.length&&D.noVal===D.open.length?L('Not set','غير م
 const noValNote=D=>D.noVal?(D.noVal===D.open.length?L(`No value entered for the ${D.noVal} open lead${D.noVal>1?'s':''}`,`لم تُدخل قيمة لأي من الفرص المفتوحة (${D.noVal})`):L(`${D.noVal} open lead${D.noVal>1?'s have':' has'} no value yet`,`${D.noVal} من الفرص المفتوحة بلا قيمة بعد`)):'';
 
 const OWNX=new Set();function ownToggle(o){OWNX.has(o)?OWNX.delete(o):OWNX.add(o);render()}
+
+/* v5.1.0: bullet paragraphs for PowerPoint with bold, italics and links kept; a "## " line is a bold line without a bullet */
+function pptBul(items){const out=[];items.forEach(t=>{t=String(t??'');const hm=t.match(/^\s*#{2,3}\s+(.*)$/),head=!!hm;if(hm)t=hm[1];const rs=boldRuns(t);
+  rs.forEach((r,i)=>{const o={};if(r.b||head)o.bold=true;if(r.i)o.italic=true;if(r.href)o.hyperlink={url:r.href};if(i===0)o.bullet=head?false:{code:'25A0'};if(i===rs.length-1)o.breakLine=true;out.push({text:r.t,options:o})})});return out}

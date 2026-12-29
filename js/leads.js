@@ -22,18 +22,19 @@ const leadProb=l=>['won','lost'].includes(l.stage)?STAGE_PROB[l.stage]:(l.prob!=
 const sar=n=>(n>=1e6?(n/1e6).toFixed(n>=1e7?0:1)+'M':n>=1e3?Math.round(n/1e3)+'K':String(Math.round(n)))+' '+L('SAR','ر.س');
 const stageProgress=id=>id==='lost'?0:Math.round((STAGES.findIndex(s=>s.id===id)+1)/8*100);
 
+let leadView='board'; /* v5.2.0: pipeline board by default */
 let LEADS=[], dbState='connecting', dbWritable=null, leadDraft=null, leadTab='overview', leadFilter={q:'',stage:'',product:''};
 const todayStr=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 const canEditLeads=()=>['leadership','lead'].includes(role)&&dbWritable!==false&&dbState!=='error';
 /* Leads live in Firestore (collection "leads"). The security rules let only Leadership and Presales leads read or write them. */
 let leadsUnsub=null;
 function initLeads(){
-  if(!['leadership','lead'].includes(realRole)){dbState='live';dbWritable=false;return}
+  if(!['leadership','lead','csuite'].includes(realRole)){dbState='live';dbWritable=false;return}
   leadsUnsub=DB.collection('leads').onSnapshot(q=>{
     LEADS=q.docs.map(d=>{let x={};try{x=JSON.parse(d.data().json||'{}')}catch(e){}return {...x,id:d.id}}).sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
     dbState='live';refreshLeads()},e=>{dbState='error';refreshLeads()});
 }
-function refreshLeads(){if(typeof cur==='undefined')return;if(cur.view==='leads'||(cur.view==='exec'&&document.activeElement?.tagName!=='TEXTAREA')||(cur.view==='lead'&&!document.activeElement?.closest?.('#leadForm')))render()}
+function refreshLeads(){if(typeof cur==='undefined')return;if(cur.view==='leads'||(cur.view==='exec'&&document.activeElement?.tagName!=='TEXTAREA'&&!document.activeElement?.isContentEditable)||(cur.view==='lead'&&!document.activeElement?.closest?.('#leadForm')))render()}
 let writeQ=Promise.resolve();
 function saveLead(l){
   l.updatedAt=new Date().toISOString();
@@ -68,13 +69,14 @@ function vLeads(){
   return `${dbBanner()}
   <div class="page-hd"><div><h1>${L('Leads','الفرص')}</h1><p class="muted">${L('Every client we have started talking to: progress, products, contacts, delivery timeline and scope document.','كل العملاء الذين بدأنا التواصل معهم: التقدم والمنتجات وجهات الاتصال والجدول الزمني ووثيقة النطاق.')}</p></div>
    ${canEditLeads()?`<button class="btn green" onclick="addLead()">＋ ${L('New lead','فرصة جديدة')}</button>`:''}</div>
-  <div class="grid g4" style="margin-bottom:14px">${[[L('Open leads','الفرص المفتوحة'),openL.length,L('of','من')+' '+LEADS.length+' '+L('leads','فرصة')],[L('Open pipeline','قيمة الفرص المفتوحة'),openL.length&&openL.every(l=>!leadHasVal(l))?L('Not set','غير محددة'):sar(pipe),(()=>{const n=openL.filter(l=>!leadHasVal(l)).length;return n?`<span class="late">⚠ ${L(`${n} open lead${n>1?'s have':' has'} no value yet`,`${n} من الفرص المفتوحة بلا قيمة بعد`)}</span>`:L('total deal value','إجمالي قيمة الصفقات')})()],[L('Weighted forecast','التوقع المرجّح'),openL.length&&openL.every(l=>!leadHasVal(l))?L('Not set','غير محددة'):sar(wtd),L('value × win probability','القيمة × احتمالية الفوز')],[L('Won','تم الفوز'),sar(wonV),wonL.length+' '+L('deals','صفقة')]].map(([a,b,c])=>`<div class="card kpi-c"><span class="muted small">${a}</span><b>${b}</b><span class="small muted">${c}</span></div>`).join('')}</div>
-  ${followUps()}${closed.length?outcomeSummary(closed):''}
-  <div class="pipe">${STAGES.map(s=>{const n=LEADS.filter(l=>l.stage===s.id).length;return `<button class="pipe-s ${f.stage===s.id?'on':''}" style="--c:${s.c}" onclick="leadFilter.stage=leadFilter.stage==='${s.id}'?'':'${s.id}';render()"><b>${n}</b><span>${stageName(s.id)}</span></button>`}).join('')}</div>
+  ${clientsTabs('leads')}<div class="grid g4 kpi-slim" style="margin-bottom:12px">${[[L('Open leads','الفرص المفتوحة'),openL.length,L('of','من')+' '+LEADS.length+' '+L('leads','فرصة')],[L('Open pipeline','قيمة الفرص المفتوحة'),openL.length&&openL.every(l=>!leadHasVal(l))?L('Not set','غير محددة'):sar(pipe),(()=>{const n=openL.filter(l=>!leadHasVal(l)).length;return n?`<span class="late">⚠ ${L(`${n} open lead${n>1?'s have':' has'} no value yet`,`${n} من الفرص المفتوحة بلا قيمة بعد`)}</span>`:L('total deal value','إجمالي قيمة الصفقات')})()],[L('Weighted forecast','التوقع المرجّح'),openL.length&&openL.every(l=>!leadHasVal(l))?L('Not set','غير محددة'):sar(wtd),L('value × win probability','القيمة × احتمالية الفوز')],[L('Won','تم الفوز'),sar(wonV),wonL.length+' '+L('deals','صفقة')]].map(([a,b,c])=>`<div class="card kpi-c"><span class="muted small">${a}</span><b>${b}</b><span class="small muted">${c}</span></div>`).join('')}</div>
+  ${leadView==='board'?'':followUps()+(closed.length?outcomeSummary(closed):'')}
+  ${leadView==='board'?'':`<div class="pipe">${STAGES.map(s=>{const n=LEADS.filter(l=>l.stage===s.id).length;return `<button class="pipe-s ${f.stage===s.id?'on':''}" style="--c:${s.c}" onclick="leadFilter.stage=leadFilter.stage==='${s.id}'?'':'${s.id}';render()"><b>${n}</b><span>${stageName(s.id)}</span></button>`}).join('')}</div>`}
   <div class="filters"><input class="txt" placeholder="${L('Search client, contact or owner…','ابحث عن عميل أو جهة اتصال أو مسؤول…')}" value="${esc(f.q)}" oninput="leadFilter.q=this.value;clearTimeout(window._lf);window._lf=setTimeout(()=>{render();const i=document.querySelector('.filters input');i.focus();i.setSelectionRange(i.value.length,i.value.length)},250)">
    <select class="txt" onchange="leadFilter.product=this.value;render()"><option value="">${L('All products','كل المنتجات')}</option>${PRODUCTS.map(p=>`<option value="${p.id}" ${f.product===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select>
    ${f.stage||f.product||f.q?`<button class="btn" onclick="leadFilter={q:'',stage:'',product:''};render()">${L('Clear filters','مسح التصفية')}</button>`:''}</div>
-  ${list.length?`<div class="card" style="padding:0;overflow:auto"><table class="leads"><thead><tr><th>${L('Client','العميل')}</th><th>${L('Stage','المرحلة')}</th><th>${L('Products','المنتجات')}</th><th>${L('Main contact','جهة الاتصال الرئيسية')}</th><th>${L('Value','القيمة')}</th><th>${L('Next step','الخطوة التالية')}</th><th>${L('Owner','المسؤول')}</th></tr></thead><tbody>
+  <div class="seg" role="group" aria-label="${L('View','العرض')}"><button class="${leadView==='board'?'on':''}" onclick="leadView='board';render()">▦ ${L('Board','لوحة')}</button><button class="${leadView==='list'?'on':''}" onclick="leadView='list';render()">☰ ${L('List','قائمة')}</button></div>
+  ${leadView==='board'?pipelineBoard(list)+followUps()+(closed.length?outcomeSummary(closed):''):list.length?`<div class="card" style="padding:0;overflow:auto"><table class="leads"><thead><tr><th>${L('Client','العميل')}</th><th>${L('Stage','المرحلة')}</th><th>${L('Products','المنتجات')}</th><th>${L('Main contact','جهة الاتصال الرئيسية')}</th><th>${L('Value','القيمة')}</th><th>${L('Next step','الخطوة التالية')}</th><th>${L('Owner','المسؤول')}</th></tr></thead><tbody>
   ${list.map(l=>{const c=lc(l).find(x=>x.primary)||lc(l)[0];return `<tr onclick="go('lead','${l.id}')">
    <td><b class="lk">${esc(l.org||L('(no name)','(بدون اسم)'))}</b><div class="small muted">${esc([l.dept,l.city].filter(Boolean).join(' · '))}</div></td>
    <td><span class="spill" style="--c:${stg(l.stage).c}">${stageName(l.stage)}</span> ${salesPill(l)}<div class="meter" style="margin-top:6px;width:110px"><i style="width:${stageProgress(l.stage)}%;background:${stg(l.stage).c}"></i></div></td>
@@ -104,10 +106,10 @@ function addLead(){const l=blankLead();leadDraft=l;leadTab='overview';cur={view:
 /* ---- Lead detail ---- */
 function getLead(){if(leadDraft&&leadDraft.id===cur.prod)return leadDraft;const l=LEADS.find(x=>x.id===cur.prod);leadDraft=l?JSON.parse(JSON.stringify(l)):null;return leadDraft}
 const isNew=()=>!LEADS.find(x=>x.id===cur.prod);
-function vLead(){
+function vLeadOld(){ /* pre-v5.2.0 layout, kept for reference; vLead now renders the record layout (record.js) */
   if(leadsLocked())return lockedCard();
   const l=getLead(); if(!l)return dbState==='connecting'?`<div class="empty">${L('Loading…','جارٍ التحميل…')}</div>`:`<div class="empty">${L('Lead not found.','لم يتم العثور على الفرصة.')} <a href="javascript:go('leads')">${L('Back to leads','العودة إلى الفرص')}</a></div>`;
-  const ed=canEditLeads(), tabs=[['overview',L('Overview','نظرة عامة')],['contacts',L('Contacts','جهات الاتصال')+` <span class="n">${lc(l).length}</span>`],['products',L('Products','المنتجات')+` <span class="n">${l.products.length}</span>`],['opps',L('Opportunities','الفرص')+` <span class="n">${(l.opps||[]).length}</span>`],['prep','📋 '+L('Meeting prep','تحضير الاجتماع')],['timeline',L('Delivery timeline','الجدول الزمني للتنفيذ')],['scope',L('Scope & Vision','النطاق والرؤية')],['activity',L('Activity','سجل النشاط')+` <span class="n">${(typeof ENG!=='undefined'&&ENG[l.id]?ENG[l.id].activities:l.activities).length}</span>`]];
+  const ed=canEditLeads(), tabs=[['overview',L('Overview','نظرة عامة')],['contacts',L('Contacts','جهات الاتصال')+` <span class="n">${lc(l).length}</span>`],['products',L('Products','المنتجات')+` <span class="n">${l.products.length}</span>`],['opps',L('Opportunities','الفرص')+` <span class="n">${(l.opps||[]).length}</span>`],['disc','🔎 '+L('Discovery','الاستكشاف')+` <span class="n">${discCount(l)}/${DISC_ITEMS.length}</span>`],['prep','📋 '+L('Meeting prep','تحضير الاجتماع')],['timeline',L('Delivery timeline','الجدول الزمني للتنفيذ')],['scope',L('Scope & Vision','النطاق والرؤية')],['activity',L('Activity','سجل النشاط')+` <span class="n">${(typeof ENG!=='undefined'&&ENG[l.id]?ENG[l.id].activities:l.activities).length}</span>`]];
   const si=STAGES.findIndex(s=>s.id===l.stage);
   return `${dbBanner()}<button class="back" onclick="leadDraft=null;go('leads')">${L('← All leads','→ كل الفرص')}</button>
   <div class="card lead-hd"><div style="flex:1"><div class="pc-cat">${esc(l.sector||L('Lead','فرصة'))}</div><h1>${esc(l.org||L('New lead','فرصة جديدة'))}</h1><div class="muted">${esc([l.dept,l.city].filter(Boolean).join(' · '))}</div>
@@ -117,14 +119,14 @@ function vLead(){
   <div class="stepper">${STAGES.filter(s=>s.id!=='lost').map((s,i)=>`<button class="step ${l.stage===s.id?'on':''} ${si>i&&l.stage!=='lost'?'done':''}" style="--c:${s.c}" ${ed?`onclick="setStage('${s.id}')"`:'disabled'}><i>${si>i&&l.stage!=='lost'?'✓':i+1}</i><span>${L(s.en,s.ar)}</span></button>`).join('')}
    <button class="step lost ${l.stage==='lost'?'on':''}" ${ed?`onclick="setStage('lost')"`:'disabled'}><i>✕</i><span>${L('Lost','لم تنجح')}</span></button></div>
   <div class="ptabs">${tabs.map(([id,n])=>`<button class="pt ${leadTab===id?'on':''}" onclick="leadTab='${id}';render()">${n}</button>`).join('')}</div>
-  <div id="leadForm">${contactWarn(l)}${(typeof ENG!=='undefined'&&ENG[l.id]&&['contacts','activity'].includes(leadTab))?leadEngPanel(l,leadTab):({overview:lOverview,contacts:lContacts,products:lProducts,opps:lOpps,prep:lPrep,timeline:lTimeline,scope:lScope,activity:lActivity})[leadTab](l,ed)}</div>`;
+  <div id="leadForm">${contactWarn(l)}${(typeof ENG!=='undefined'&&ENG[l.id]&&['contacts','activity'].includes(leadTab))?leadEngPanel(l,leadTab):({overview:lOverview,contacts:lContacts,products:lProducts,opps:lOpps,disc:lDiscovery,prep:lPrep,timeline:lTimeline,scope:lScope,activity:lActivity})[leadTab](l,ed)}</div>`;
 }
 function fld(l,k,label,ed,type,ph){return `<div class="field"><label>${label}</label>${ed?(type==='area'?`<textarea class="txt" rows="3" oninput="leadDraft.${k}=this.value">${esc(l[k]||'')}</textarea>`:`<input class="txt" type="${type||'text'}" value="${esc(l[k]||'')}" placeholder="${esc(ph||'')}" oninput="leadDraft.${k}=this.value">`):`<div class="ro">${esc(l[k]||'—')}</div>`}</div>`}
 function saveBar(ed,label){return ed?`<div class="savebar"><button class="btn primary" onclick="commitLead()">💾 ${label||L('Save','حفظ')}</button>${isNew()?`<button class="btn" onclick="leadDraft=null;go('leads')">${L('Cancel','إلغاء')}</button>`:''}</div>`:''}
 function commitLead(msg){const l=leadDraft;if(!l.org.trim()){toast(L('Enter the client name first.','أدخل اسم العميل أولاً.'));leadTab='overview';render();return}
   if(isNew()&&(!l.sourceType||!String(l.need||'').trim())){toast(L('A new lead needs its source and what is needed, in brief.','تحتاج الفرصة الجديدة إلى مصدرها والمطلوب باختصار.'));leadTab='overview';render();return}
   const wasNew=isNew();saveLead(l).then(()=>{toast(msg||L('Saved','تم الحفظ'));if(wasNew){cur.cat='';history.replaceState(null,'','#lead-'+l.id)}render()});}
-function setStage(s,force){const l=leadDraft;if(l.stage===s)return;if(!contactGate(l,s))return;if((s==='won'||s==='lost')&&!force){outcomeForm(s);return}const from=l.stage;l.stage=s;l.activities.unshift({d:todayStr(),type:'note',text:`${L('Stage changed','تغيّرت المرحلة')}: ${stageName(from)} → ${stageName(s)}`});if(isNew()){render();return}commitLead(L('Stage updated','تم تحديث المرحلة'));}
+function setStage(s,force){const l=leadDraft;if(l.stage===s)return;if(!contactGate(l,s))return;if(typeof journeyGate==='function'&&!journeyGate(l,s))return;if((s==='won'||s==='lost')&&!force){outcomeForm(s);return}const from=l.stage;l.stage=s;l.activities.unshift({d:todayStr(),type:'note',text:`${L('Stage changed','تغيّرت المرحلة')}: ${stageName(from)} → ${stageName(s)}`});if(isNew()){render();return}commitLead(L('Stage updated','تم تحديث المرحلة'));;if(!isNew())journeyMirror(l)}
 function outcomeForm(s){const W=s==='won',R=W?WIN_REASONS:LOSS_REASONS;window._oc={type:s,reason:'',competitor:'',note:''};
   $('#mt').textContent=W?L('Mark as won','تسجيل الفوز'):L('Mark as lost','تسجيل عدم النجاح');
   $('#mb').innerHTML=`<p class="muted" style="margin-top:0">${W?L('What made us win? This feeds the success stories.','ما سبب الفوز؟ يُستخدم في قصص النجاح.'):L('Why did we lose? This feeds the battle cards and product feedback.','لماذا لم ننجح؟ يُستخدم في بطاقات المنافسة وملاحظات المنتج.')}</p>
