@@ -8,12 +8,19 @@
    only the visible code does, and the old code is kept as legacyCode so a search for it still finds the record. */
 const ID_STOP=new Set(['al','el','the','of','and','for','co','company','ltd','llc','group','inc','est']);
 const codeOk=c=>/^[A-Z][A-Z0-9]{1,7}$/.test(String(c||''));
-function codeSuggest(name){
-  const w=String(name||'').replace(/\(.*?\)/g,' ').replace(/[^A-Za-z0-9\s-]/g,' ').split(/[\s-]+/).filter(x=>x&&!ID_STOP.has(x.toLowerCase()));
-  if(!w.length)return 'CL';
-  if(w.length===1)return w[0].slice(0,5).toUpperCase();
-  const ini=w.map(x=>x[0]).join('').toUpperCase();
-  return (ini.length>=3?ini:(w[0].slice(0,3)+w.slice(1).map(x=>x[0]).join('')).toUpperCase()).slice(0,6)}
+/* v5.5.0 client code rule (Mahmoud, 30 Dec 2026):
+   first letter of the first word + first two letters of the second word (Noor Khoy → NKH, AL Faisal Academy → AFA);
+   if taken: first letter of the first word + first and last letters of the second word (Noor Khoy → NKY);
+   still taken: a number is added (codeUnique). One-word names: first three letters. */
+const CODE_SKIP=new Set(['the','of','and','for']); /* 'AL' is kept: AL Faisal Academy → AFA */
+const codeWords=name=>String(name||'').replace(/\(.*?\)/g,' ').replace(/[^A-Za-z0-9\s-]/g,' ').split(/[\s-]+/).filter(x=>x&&!CODE_SKIP.has(x.toLowerCase()));
+function codeSuggest(name,taken){const w=codeWords(name);if(!w.length)return 'CL';
+  if(w.length===1)return w[0].slice(0,3).toUpperCase();
+  const a=(w[0][0]+w[1].slice(0,2)).toUpperCase();
+  const used=taken||(typeof codesInUse==='function'?codesInUse():new Set());
+  if(!used.has(a)||w[1].length<2)return a;
+  const b=(w[0][0]+w[1][0]+w[1][w[1].length-1]).toUpperCase();
+  return used.has(b)?a:b}
 /* every code in use: client accounts, partners and leads that carry one */
 function codesInUse(exceptAcc,exceptPartner){const s=new Set();
   Object.values(typeof ACC!=='undefined'?ACC:{}).forEach(a=>{if(a.code&&a.id!==exceptAcc)s.add(String(a.code).toUpperCase())});

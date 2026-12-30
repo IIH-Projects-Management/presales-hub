@@ -14,6 +14,7 @@ function clientsTabs(active){const t=[];
   if(typeof canOps==='function'&&canOps())t.push(['accounts',L('Client accounts','حسابات العملاء'),Object.values(typeof ACC!=='undefined'?ACC:{}).filter(a=>!accPromoted(a)&&!a.notPromoted).length,"accView='np';go('eng','accounts')"]);
   if(typeof canLeads==='function'&&canLeads())t.push(['leads',L('Leads','الفرص'),(typeof LEADS!=='undefined'?LEADS:[]).filter(leadOpen).length,"go('leads')"]);
   /* v5.4.0: Client engagements moved to its own header tab, Engagements */
+  if(typeof canContacts==='function'&&canContacts())t.push(['contacts',L('Contacts','جهات الاتصال'),typeof contactsAll==='function'?contactsAll().length:0,"go('contacts')"]); /* v5.5.0 */
   if(t.length<2)return '';
   return `<nav class="sectabs" aria-label="${L('Clients sections','أقسام العملاء')}">${t.map(([k,n,c,js])=>`<button type="button" class="${k===active?'on':''}" ${k===active?'aria-current="page"':''} onclick="${js}">${n} <span class="n">${c}</span></button>`).join('')}</nav>`}
 function crumbs(items){return `<nav class="crumbs" aria-label="${L('You are here','أنت هنا')}">${items.map(([t,js],i)=>i<items.length-1?`<a href="javascript:${js}">${t}</a><span aria-hidden="true">›</span>`:`<b>${t}</b>`).join('')}</nav>`}
@@ -76,6 +77,28 @@ function leadSide(l,ed){const ini=(l.org||'?').split(/\s+/).map(w=>w[0]).join(''
     ${[[L('Owner','المسؤول'),esc(l.owner||'—')],[L('Source','المصدر'),src[1]?esc(L(src[1],src[2])):'—'],[L('Lead ID','معرّف الفرصة'),esc(l.code||(/^LD-/.test(l.id)?l.id:'')||'—')],[L('Client code','رمز العميل'),esc(typeof leadCodeOf==='function'&&leadCodeOf(l)||'—')],[L('Route','المسار'),l.partner&&l.partner.id?'🤝 '+esc(l.partner.name||''):L('Direct','مباشر')],[L('Value','القيمة'),leadHasVal(l)?sar(leadVal(l)):L('Not set','غير محددة')],[L('Win chance','احتمالية الفوز'),leadProb(l)+'%'],
       [L('Next step','الخطوة التالية'),esc(n.nextStep||'—')],[L('Due','الاستحقاق'),n.nextDate?`<span class="${n.nextDate<todayStr()&&!['won','lost'].includes(l.stage)?'late':''}">${esc(n.nextDate)}</span>`:'—'],[L('Updated','آخر تحديث'),esc((l.updatedAt||'').slice(0,10)||'—')]]
       .map(([t,v])=>`<div class="rk"><span>${t}</span><b>${v}</b></div>`).join('')}</div>`}
+/* v5.5.0: the lead page is one full-width box. A slim bar names the client and holds small boxes for the client's
+   engagements, contacts and account, plus the quick actions; the key facts sit in one line under it. */
+function leadBar(l,ed){const n=withNext(l),c=lc(l).find(x=>x.primary)||lc(l)[0],ops=typeof canReadOps==='function'&&canReadOps();
+  const e=typeof engOfLead==='function'?engOfLead(l):(typeof ENG!=='undefined'&&ENG[l.id]),a=e&&typeof ACC!=='undefined'&&ACC[e.accountId],es=a&&typeof accEngs==='function'?accEngs(a.id):(e?[e]:[]);
+  const ic=d=>`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  const box=(t,sub,d,js)=>`<button type="button" class="lbx" onclick="${js}">${ic(d)}<span><b>${t}</b>${sub?`<small>${sub}</small>`:''}</span></button>`;
+  const eJs=es.length===1?`go('eng','eng','${es[0].id}')`:a?`go('eng','acct','${a.id}')`:'';
+  const src=(LEAD_SOURCES.find(x=>x[0]===l.sourceType)||[]);
+  const facts=[[L('Owner','المسؤول'),l.owner],[L('Lead ID','معرّف الفرصة'),l.code||(/^LD-/.test(l.id)?l.id:'')],[L('Route','المسار'),l.partner&&l.partner.name?L('Via','عبر')+' '+l.partner.name:L('Direct','مباشر')],[L('Source','المصدر'),src[1]?L(src[1],src[2]):''],[L('Next step','الخطوة التالية'),n.nextStep?(n.nextStep+(n.nextDate?' · '+n.nextDate:'')):'']].filter(x=>x[1]);
+  return `<div class="card lbar"><div class="lbar-t"><div><h1>${esc(l.org||L('New lead','فرصة جديدة'))}</h1><div class="small muted">${esc([l.sector,l.city].filter(Boolean).join(' · '))}</div></div>
+     <div class="meta"><span class="spill" style="--c:${stg(l.stage).c}">${stageName(l.stage)}</span>${salesPill(l)}</div></div>
+   ${isNew()?'':`<div class="lbxs">
+     ${ops&&es.length?box(L('Engagements','الارتباطات')+' '+es.length,es.length===1?esc(es[0].name||''):L('Open the list','افتح القائمة'),'M4 7h16v13H4zM9 7V4h6v3',eJs):''}
+     ${box(L('Contacts','جهات الاتصال')+' '+lc(l).length,c?esc(c.name||''):L('Add a contact','أضف جهة اتصال'),'M16 19v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.5 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7',lc(l).length?`CFQ.contacts={q:${JSON.stringify(String(l.org||'')).replace(/"/g,'&quot;')},product:''};go('contacts')`:"leadGo('contacts')")}
+     ${a&&ops?box(L('Client account','حساب العميل'),esc(a.name),'M3 21h18M5 21V7l7-4 7 4v14M9 9h1M14 9h1M9 13h1M14 13h1',`go('eng','acct','${a.id}')`):''}
+     <span class="lbx-sep" aria-hidden="true"></span>
+     ${typeof canSubmitUpd==='function'&&canSubmitUpd()?box(L('Submit an update','إرسال تحديث'),L('Minutes, note or voice','محضر أو ملاحظة أو صوت'),'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3',`updForm('lead:${l.id}')`):''}
+     ${box(L('Note','ملاحظة'),'','M4 4h16v12H8l-4 4z',"leadGo('activity')")}
+     ${box(L('Meeting','اجتماع'),'','M4 6h16v14H4zM4 10h16M9 3v5M15 3v5',"leadGo('prep')")}
+     ${c&&c.email?`<a class="lbx" href="mailto:${esc(c.email)}">${ic('M3 6h18v12H3zM3 7l9 6 9-6')}<span><b>${L('E-mail','بريد')}</b></span></a>`:''}
+   </div>`}
+   ${facts.length?`<div class="lfacts">${facts.map(([k,v])=>`<span><i>${k}</i> ${esc(v)}</span>`).join('')}</div>`:''}</div>`}
 function leadRelated(l){const e=typeof ENG!=='undefined'&&ENG[l.id],a=e&&typeof ACC!=='undefined'&&ACC[e.accountId],ops=typeof canReadOps==='function'&&canReadOps();
   const box=(h,act,rows)=>`<div class="card rel"><div class="rel-h"><span>${h}</span>${act||''}</div>${rows||`<div class="small muted">—</div>`}</div>`,row=(t,v)=>`<div class="rel-r"><b>${t}</b><span>${v}</span></div>`;
   const cs=lc(l),os=l.opps||[];
@@ -94,11 +117,11 @@ function vLeadRecord(){
   const body=(typeof ENG!=='undefined'&&ENG[l.id]&&['contacts','activity'].includes(leadTab))?leadEngPanel(l,leadTab):({overview:lOverview,contacts:lContacts,products:lProducts,opps:lOpps,disc:lDiscovery,demos:lDemos,prep:lPrep,timeline:lTimeline,scope:lScope,activity:lActivity})[leadTab](l,ed);
   return `${dbBanner()}${crumbs([[L('Clients','العملاء'),"go('leads')"],[L('Leads','الفرص'),"leadDraft=null;go('leads')"],[esc(l.org||L('New lead','فرصة جديدة')),'']])}
   ${leadPath(l,ed)}
-  <div class="rec3"><aside class="rec-l">${leadSide(l,ed)}</aside>
+  ${leadBar(l,ed)}
+  <div class="rec1">
    <section class="rec-m card"><nav class="rtabs" aria-label="${L('Lead sections','أقسام الفرصة')}">${LEAD_GROUPS.map(([id,n,subs])=>`<button type="button" class="${grp===id?'on':''}" onclick="leadGo('${leadGroupLast[id]||subs[0]}')">${L(n[0],n[1])}</button>`).join('')}</nav>
     ${G[2].length>1?`<div class="rsubs" role="group">${G[2].map(s=>`<button type="button" class="${leadTab===s?'on':''}" onclick="leadGo('${s}')">${leadSubName(s,l)}</button>`).join('')}</div>`:''}
-    <div id="leadForm" class="rec-body">${contactWarn(l)}${body}</div></section>
-   <aside class="rec-r">${leadRelated(l)}</aside></div>`}
+    <div id="leadForm" class="rec-body">${contactWarn(l)}${body}</div></section></div>`}
 
 function vLead(){return vLeadRecord()}
 

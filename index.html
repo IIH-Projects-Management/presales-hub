@@ -695,6 +695,40 @@ button.pb-t:hover{border-color:#8A96D6;background:#F9F9FC}.pb-lib{cursor:default
 .board .bcol .bcard,.board .bcol .bcard.t-green,.board .bcol .bcard.t-orange,.board .bcol .bcard.t-red{background:#F7F8FB;border-color:#E3E5EE}
 @media (hover:hover){.board .bcol:hover{background:#FBE4EC;border-color:#F0A7C1;transform:translateY(-3px);box-shadow:0 12px 22px -14px rgba(34,50,102,.55)}.board .bcol:hover header{border-top-color:#DA1A5D}.board .bcol:hover .bcard{background:#FFFFFF}}
 @media (prefers-reduced-motion:reduce){.board .bcol,.board .bcol:hover{transform:none;transition:none}}
+
+/* v5.5.0 simplified lead page */
+.rec1{display:block}.rec1 .rec-m{width:100%}
+.lbar{padding:16px 20px;margin-bottom:14px}
+.lbar-t{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px}
+.lbar h1{margin:0;font-size:24px;color:#1B2550}
+.lbxs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:stretch}
+.lbx{display:flex;align-items:center;gap:8px;min-height:44px;padding:7px 12px;border:1px solid #E3E5EE;border-radius:12px;background:#F7F8FB;color:#223266;font:inherit;cursor:pointer;text-decoration:none;text-align:start;transition:background .2s,border-color .2s}
+.lbx:hover{background:#FBE4EC;border-color:#F0A7C1;color:#A8124A}
+.lbx b{display:block;font-size:13px;font-weight:600}.lbx small{display:block;font-size:11.5px;color:#5A5F7D;max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lbx-sep{width:1px;background:#E3E5EE;margin:4px 4px}
+.lfacts{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;padding-top:10px;border-top:1px solid #EEF0F6;font-size:13px;color:#1B2550}
+.lfacts i{font-style:normal;color:#6B7090;margin-inline-end:4px}
+@media (max-width:600px){.lbx-sep{display:none}.lbx{flex:1 1 calc(50% - 8px)}.lbar h1{font-size:20px}}
+
+/* v5.5.0 Contacts page: one card per client contact */
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+/* v5.5.0 Submit an update */
+.upk{border:0;padding:0;display:flex;flex-wrap:wrap;gap:8px 18px}.upk label{display:flex;align-items:center;gap:6px;min-height:44px}
+.upmic{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}.upmic .btn{min-height:44px}.upmic select{width:auto;min-height:44px}
+#up_mic[aria-pressed=true]{background:#E4007C;color:#fff;border-color:#E4007C}
+.upc{margin:0 0 12px;display:flex;flex-direction:column;gap:8px}.uph{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}
+.upitems{display:flex;flex-direction:column;gap:6px}.upit{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border:1px solid #E3E5EE;border-radius:10px;min-height:44px}
+.upit input{margin-top:3px;width:18px;height:18px;flex:none}.upit small{display:block}.tagx{flex:none;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:#F3E8FF;color:#5B21B6}
+.ccard{background:#fff;border:1px solid #E3E5EE;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;transition:box-shadow .2s,border-color .2s}
+@media (hover:hover){.ccard:hover{border-color:#F0A7C1;box-shadow:0 10px 22px -16px rgba(34,50,102,.5)}}
+.ccard-h{display:flex;gap:12px;align-items:flex-start}.ccard-h b{color:#1B2550;font-size:15px}
+.cav{flex:0 0 42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#DA1A5D,#223266);color:#fff;display:grid;place-items:center;font-weight:600;font-size:14px}
+.cprim{font-size:11px;font-weight:600;color:#A8124A;background:#FBE4EC;border-radius:999px;padding:1px 8px}
+.ccard-l{display:flex;flex-direction:column;gap:4px;font-size:13.5px}.ccard-l a{color:#223266;text-decoration:none;overflow-wrap:anywhere;min-height:28px;display:flex;align-items:center}.ccard-l a:hover{color:#DA1A5D}
+.ccard-p{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+@media (hover:none),(pointer:coarse){.ccard .cplace{min-height:44px}#modal .hd .x{min-width:44px;min-height:44px}.upc .savebar .btn,#modal .savebar .btn{min-height:44px}}
+.cplace{font:inherit;font-size:12.5px;border:1px solid #E3E5EE;background:#F7F8FB;color:#223266;border-radius:999px;padding:5px 10px;min-height:32px;cursor:pointer}.cplace:hover{background:#FBE4EC;border-color:#F0A7C1}
+.cplace i{font-style:normal;color:#6B7090;margin-inline-end:3px}
 </style>
 </head>
 <body>
@@ -723,30 +757,32 @@ button.pb-t:hover{border-color:#8A96D6;background:#F9F9FC}.pb-lib{cursor:default
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="js/firebase-config.js?v=5.4.0" charset="utf-8"></script>
-<script src="js/catalog.js?v=5.4.0" charset="utf-8"></script>
-<script src="js/docgen.js?v=5.4.0" charset="utf-8"></script>
-<script src="js/leads.js?v=5.4.0" charset="utf-8"></script>
-<script src="js/opps.js?v=5.4.0" charset="utf-8"></script>
-<script src="js/discovery.js?v=5.4.0" charset="utf-8"></script>
-<script src="js/leadership.js?v=5.4.0" charset="utf-8"></script>
-<script src="js/engage.js?v=5.4.0" charset="utf-8"></script>
-<script src="js/ids.js?v=5.4.0" charset="utf-8"></script>
-<script src="js/engage-reg.js?v=5.4.0" charset="utf-8"></script>
-<script src="js/engage-mig.js?v=5.4.0" charset="utf-8"></script>
-<script src="js/prodedit.js?v=5.4.0" charset="utf-8"></script>
-<script src="js/help.js?v=5.4.0" charset="utf-8"></script>
-<script src="js/guide.js?v=5.4.0" charset="utf-8"></script>
-<script src="js/admin.js?v=5.4.0" charset="utf-8"></script>
-<script src="js/pipeline.js?v=5.4.0" charset="utf-8"></script>
-<script src="js/record.js?v=5.4.0" charset="utf-8"></script>
-<script src="js/journey.js?v=5.4.0" charset="utf-8"></script>
-<script src="js/playbook.js?v=5.4.0" charset="utf-8"></script>
-<script src="js/kscore.js?v=5.4.0" charset="utf-8"></script>
-<script src="js/partners.js?v=5.4.0" charset="utf-8"></script>
-<script src="js/app.js?v=5.4.0" charset="utf-8"></script>
-<script src="js/home.js?v=5.4.0" charset="utf-8"></script>
-<script src="js/richtext.js?v=5.4.0" charset="utf-8"></script>
-<script src="js/boot.js?v=5.4.0" charset="utf-8"></script>
+<script src="js/firebase-config.js?v=5.5.0" charset="utf-8"></script>
+<script src="js/catalog.js?v=5.5.0" charset="utf-8"></script>
+<script src="js/docgen.js?v=5.5.0" charset="utf-8"></script>
+<script src="js/leads.js?v=5.5.0" charset="utf-8"></script>
+<script src="js/opps.js?v=5.5.0" charset="utf-8"></script>
+<script src="js/discovery.js?v=5.5.0" charset="utf-8"></script>
+<script src="js/leadership.js?v=5.5.0" charset="utf-8"></script>
+<script src="js/engage.js?v=5.5.0" charset="utf-8"></script>
+<script src="js/ids.js?v=5.5.0" charset="utf-8"></script>
+<script src="js/engage-reg.js?v=5.5.0" charset="utf-8"></script>
+<script src="js/engage-mig.js?v=5.5.0" charset="utf-8"></script>
+<script src="js/prodedit.js?v=5.5.0" charset="utf-8"></script>
+<script src="js/help.js?v=5.5.0" charset="utf-8"></script>
+<script src="js/guide.js?v=5.5.0" charset="utf-8"></script>
+<script src="js/admin.js?v=5.5.0" charset="utf-8"></script>
+<script src="js/pipeline.js?v=5.5.0" charset="utf-8"></script>
+<script src="js/record.js?v=5.5.0" charset="utf-8"></script>
+<script src="js/journey.js?v=5.5.0" charset="utf-8"></script>
+<script src="js/playbook.js?v=5.5.0" charset="utf-8"></script>
+<script src="js/kscore.js?v=5.5.0" charset="utf-8"></script>
+<script src="js/partners.js?v=5.5.0" charset="utf-8"></script>
+<script src="js/contacts.js?v=5.5.0" charset="utf-8"></script>
+<script src="js/updates.js?v=5.5.0" charset="utf-8"></script>
+<script src="js/app.js?v=5.5.0" charset="utf-8"></script>
+<script src="js/home.js?v=5.5.0" charset="utf-8"></script>
+<script src="js/richtext.js?v=5.5.0" charset="utf-8"></script>
+<script src="js/boot.js?v=5.5.0" charset="utf-8"></script>
 </body>
 </html>

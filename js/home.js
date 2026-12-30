@@ -39,20 +39,23 @@ function renderTabs(){
     const np=Object.values(typeof ACC!=='undefined'?ACC:{}).filter(a=>!accPromoted(a)&&!a.notPromoted).length;
     items.push(mnItem(L('Client accounts','حسابات العملاء'),L('Clients not yet promoted to a lead','عملاء لم يُرقَّوا بعد إلى فرصة'),"accView='np';go('eng','accounts')",n(np)));
     if(canLeads())items.push(mnItem(L('Leads','الفرص'),L('Every lead on the pipeline board, with stage timers','كل الفرص على لوحة المسار مع مؤقتات المراحل'),"go('leads')"));
+    items.push(mnItem(L('Contacts','جهات الاتصال'),L('A card for every client contact','بطاقة لكل جهة اتصال لدى العملاء'),"CFQ.contacts={q:'',product:''};go('contacts')")); /* v5.5.0 */
     let aside='';if(canLeads()){const red=LEADS.filter(l=>leadOpen(l)&&tLevel(l.stage,leadDays(l))==='red').length,stale=LEADS.filter(l=>leadOpen(l)&&l.nextDate&&l.nextDate<todayStr()).length;
       aside=mnAside(L('NEEDS ATTENTION','يحتاج إلى اهتمام'),L('Across your leads today','لدى فرصك اليوم'),[[L('Leads past their stage timer','فرص تجاوزت مؤقت مرحلتها'),red,red?'#B3261E':'#1E6B40',"leadView='board';go('leads')"],[L('Overdue lead follow-ups','متابعات فرص متأخرة'),stale,stale?'#B3261E':'#1E6B40',"go('leads')"]],L('Open My work','افتح عملي'),"go('work')")}
-    t+=mnMega('clients',L('Clients','العملاء'),['leads','lead'].includes(v)||accSub,[mnSec(L('CLIENTS','العملاء'),items)],aside,aside?'wide':'narrow')}
+    t+=mnMega('clients',L('Clients','العملاء'),['leads','lead','contacts'].includes(v)||accSub,[mnSec(L('CLIENTS','العملاء'),items)],aside,aside?'wide':'narrow')}
   if(role!=='client'&&canOps()){
     const items=[mnItem(L('Dashboard','لوحة المتابعة'),L('Health, overview and what needs attention','الحالة والنظرة العامة وما يحتاج إلى اهتمام'),"go('eng','dash')"),
       mnItem(L('All engagements','كل الارتباطات'),L('Every client engagement, with health and stage','كل ارتباطات العملاء مع الحالة والمرحلة'),"ACF='';go('eng','engs')"),
       mnItem(L('Actions & commitments','الإجراءات والالتزامات'),L('Who owes what, and by when','من عليه ماذا ومتى'),"go('eng','actions')"),
       mnItem(L('Client requirements','متطلبات العميل'),L('What each client asked for','ما طلبه كل عميل'),"go('eng','reqs')"),
-      mnItem(L('Decisions, risks & blockers','القرارات والمخاطر والعوائق'),L('Open risks, blockers and decisions needed','المخاطر والعوائق المفتوحة والقرارات المطلوبة'),"go('eng','risks')")];
+      mnItem(L('Decisions, risks & blockers','القرارات والمخاطر والعوائق'),L('Open risks, blockers and decisions needed','المخاطر والعوائق المفتوحة والقرارات المطلوبة'),"go('eng','risks')"),
+      mnItem(L('Submit an update','إرسال تحديث'),L('Minutes, a note or a voice note for a client','محضر أو ملاحظة أو ملاحظة صوتية لعميل'),"updForm()"),
+      mnItem(L('Updates to review','تحديثات للمراجعة'),L('Items picked out of submitted updates, waiting for approval','عناصر مستخرجة من التحديثات المرسلة بانتظار الاعتماد'),"go('updates')",n((typeof UPDATES!=='undefined'?UPDATES:[]).filter(u=>u.status==='proposed').length))]; /* v5.5.0 */
     const od=ACTIONS.filter(isOverdue).length,blk=(typeof RISKS!=='undefined'?RISKS:[]).filter(r=>r.type==='blocker'&&!['closed','resolved'].includes(r.status)).length;
     const aside=mnAside(L('NEEDS ATTENTION','يحتاج إلى اهتمام'),L('Across your engagements today','لدى ارتباطاتك اليوم'),[[L('Overdue actions','إجراءات متأخرة'),od,od?'#B3261E':'#1E6B40',"go('eng','actions')"],[L('Open blockers','عوائق مفتوحة'),blk,blk?'#B3261E':'#1E6B40',"go('eng','risks')"]],L('Open My work','افتح عملي'),"go('work')");
-    t+=mnMega('engagements',L('Engagements','الارتباطات'),v==='eng'&&!accSub,[mnSec(L('CLIENT ENGAGEMENTS','ارتباطات العملاء'),items)],aside,'wide')}
+    t+=mnMega('engagements',L('Engagements','الارتباطات'),(v==='eng'&&!accSub)||v==='updates',[mnSec(L('CLIENT ENGAGEMENTS','ارتباطات العملاء'),items)],aside,'wide')}
   else if(role==='presales'){const mine=ACTIONS.filter(a=>a.ownerUid===ME.id&&openA(a)).length;
-    t+=`<div class="mi"><button type="button" class="mt ${v==='eng'?'on':''}" onclick="mnClose();go('eng','actions','mine')">${L('My actions','إجراءاتي')}${n(mine)}</button></div>`}
+    t+=`<div class="mi"><button type="button" class="mt ${v==='eng'?'on':''}" onclick="mnClose();go('eng','actions','mine')">${L('My actions','إجراءاتي')}${n(mine)}</button></div><div class="mi"><button type="button" class="mt ${v==='updates'?'on':''}" onclick="mnClose();go('updates')">${L('My updates','تحديثاتي')}</button></div>`}
   /* v5.3.2: Partners is its own tab in the top bar (Leadership, C-suite and account managers) */
   if(role!=='client'&&typeof canPartners==='function'&&canPartners())t+=`<div class="mi" data-k="partners"><button type="button" class="mt ${['partners','partner'].includes(v)?'on':''}" onclick="mnClose();go('partners')">${L('Partners','الشركاء')}</button></div>`;
   {const ps=PRODUCTS.filter(p=>role!=='client'||p.status!=='Draft'),by=id=>ps.find(p=>p.id===id);
