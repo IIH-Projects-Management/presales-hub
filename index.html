@@ -652,19 +652,15 @@ button.pb-t:hover{border-color:#8A96D6;background:#F9F9FC}.pb-lib{cursor:default
 .xh:hover{box-shadow:0 18px 40px -18px rgba(218,26,93,.55);animation:xhFlow 7s ease-in-out infinite}
 .xh:hover::before{opacity:1}
 @keyframes xhFlow{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
-.xh-fx{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity .5s ease}
+.xh-fx{position:absolute;left:0;right:0;bottom:0;width:100%;height:70%;z-index:0;pointer-events:none;opacity:0;transition:opacity .5s ease}
 .xh:hover .xh-fx{opacity:1}
-.xh-fx i{position:absolute;border-radius:50%;background:rgba(255,255,255,.10);box-shadow:0 0 0 1px rgba(255,255,255,.08)}
-.xh-fx i:nth-child(1){width:120px;height:120px;right:9%;top:-30px}
-.xh-fx i:nth-child(2){width:70px;height:70px;right:24%;top:40%}
-.xh-fx i:nth-child(3){width:46px;height:46px;right:4%;bottom:14%;background:rgba(218,26,93,.35)}
-.xh-fx i:nth-child(4){width:180px;height:180px;right:-50px;bottom:-80px;background:rgba(255,255,255,.06)}
-.xh-fx i:nth-child(5){width:26px;height:26px;right:34%;bottom:18%;background:rgba(255,255,255,.18)}
-.xh:hover .xh-fx i{animation:xhDrift 6s ease-in-out infinite alternate}
-.xh:hover .xh-fx i:nth-child(2n){animation-duration:8s;animation-direction:alternate-reverse}
-.xh:hover .xh-fx i:nth-child(3n){animation-duration:5s}
-@keyframes xhDrift{0%{transform:translate(0,0) scale(1)}50%{transform:translate(-18px,10px) scale(1.08)}100%{transform:translate(10px,-14px) scale(.96)}}
-@media (prefers-reduced-motion:reduce){.xh:hover,.xh:hover .xh-fx i{animation:none}.xh{transition:none}}
+.xh-pl{fill:none;stroke:rgba(255,255,255,.16);stroke-width:2;stroke-linejoin:round}
+.xh-pl2{stroke:#FF7AA8;stroke-width:2.5;stroke-dasharray:180 1400;stroke-dashoffset:180;filter:drop-shadow(0 0 6px rgba(255,122,168,.9))}
+.xh:hover .xh-pl2{animation:xhPulse 2.6s linear infinite}
+@keyframes xhPulse{from{stroke-dashoffset:180}to{stroke-dashoffset:-1400}}
+.xh:hover .xh-txt b,.xh:hover .xh-live{animation:xhBeat 2.6s ease-in-out infinite}
+@keyframes xhBeat{0%,100%{text-shadow:none}14%{text-shadow:0 0 14px rgba(255,122,168,.75)}28%{text-shadow:none}}
+@media (prefers-reduced-motion:reduce){.xh:hover,.xh:hover .xh-pl2,.xh:hover .xh-txt b{animation:none}.xh{transition:none}}
 </style>
 </head>
 <body>
@@ -692,30 +688,30 @@ button.pb-t:hover{border-color:#8A96D6;background:#F9F9FC}.pb-lib{cursor:default
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="js/firebase-config.js?v=5.3.3" charset="utf-8"></script>
-<script src="js/catalog.js?v=5.3.3" charset="utf-8"></script>
-<script src="js/docgen.js?v=5.3.3" charset="utf-8"></script>
-<script src="js/leads.js?v=5.3.3" charset="utf-8"></script>
-<script src="js/opps.js?v=5.3.3" charset="utf-8"></script>
-<script src="js/discovery.js?v=5.3.3" charset="utf-8"></script>
-<script src="js/leadership.js?v=5.3.3" charset="utf-8"></script>
-<script src="js/engage.js?v=5.3.3" charset="utf-8"></script>
-<script src="js/ids.js?v=5.3.3" charset="utf-8"></script>
-<script src="js/engage-reg.js?v=5.3.3" charset="utf-8"></script>
-<script src="js/engage-mig.js?v=5.3.3" charset="utf-8"></script>
-<script src="js/prodedit.js?v=5.3.3" charset="utf-8"></script>
-<script src="js/help.js?v=5.3.3" charset="utf-8"></script>
-<script src="js/guide.js?v=5.3.3" charset="utf-8"></script>
-<script src="js/admin.js?v=5.3.3" charset="utf-8"></script>
-<script src="js/pipeline.js?v=5.3.3" charset="utf-8"></script>
-<script src="js/record.js?v=5.3.3" charset="utf-8"></script>
-<script src="js/journey.js?v=5.3.3" charset="utf-8"></script>
-<script src="js/playbook.js?v=5.3.3" charset="utf-8"></script>
-<script src="js/kscore.js?v=5.3.3" charset="utf-8"></script>
-<script src="js/partners.js?v=5.3.3" charset="utf-8"></script>
-<script src="js/app.js?v=5.3.3" charset="utf-8"></script>
-<script src="js/home.js?v=5.3.3" charset="utf-8"></script>
-<script src="js/richtext.js?v=5.3.3" charset="utf-8"></script>
-<script src="js/boot.js?v=5.3.3" charset="utf-8"></script>
+<script src="js/firebase-config.js?v=5.3.4" charset="utf-8"></script>
+<script src="js/catalog.js?v=5.3.4" charset="utf-8"></script>
+<script src="js/docgen.js?v=5.3.4" charset="utf-8"></script>
+<script src="js/leads.js?v=5.3.4" charset="utf-8"></script>
+<script src="js/opps.js?v=5.3.4" charset="utf-8"></script>
+<script src="js/discovery.js?v=5.3.4" charset="utf-8"></script>
+<script src="js/leadership.js?v=5.3.4" charset="utf-8"></script>
+<script src="js/engage.js?v=5.3.4" charset="utf-8"></script>
+<script src="js/ids.js?v=5.3.4" charset="utf-8"></script>
+<script src="js/engage-reg.js?v=5.3.4" charset="utf-8"></script>
+<script src="js/engage-mig.js?v=5.3.4" charset="utf-8"></script>
+<script src="js/prodedit.js?v=5.3.4" charset="utf-8"></script>
+<script src="js/help.js?v=5.3.4" charset="utf-8"></script>
+<script src="js/guide.js?v=5.3.4" charset="utf-8"></script>
+<script src="js/admin.js?v=5.3.4" charset="utf-8"></script>
+<script src="js/pipeline.js?v=5.3.4" charset="utf-8"></script>
+<script src="js/record.js?v=5.3.4" charset="utf-8"></script>
+<script src="js/journey.js?v=5.3.4" charset="utf-8"></script>
+<script src="js/playbook.js?v=5.3.4" charset="utf-8"></script>
+<script src="js/kscore.js?v=5.3.4" charset="utf-8"></script>
+<script src="js/partners.js?v=5.3.4" charset="utf-8"></script>
+<script src="js/app.js?v=5.3.4" charset="utf-8"></script>
+<script src="js/home.js?v=5.3.4" charset="utf-8"></script>
+<script src="js/richtext.js?v=5.3.4" charset="utf-8"></script>
+<script src="js/boot.js?v=5.3.4" charset="utf-8"></script>
 </body>
 </html>

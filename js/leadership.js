@@ -63,7 +63,7 @@ function vExec(){
      <div class="xd-health">${[['ontrack',L('On track','على المسار'),'#1E8E5A'],['atrisk',L('At risk','معرّض للخطر'),'#C77700'],['blocked',L('Blocked','متوقف'),'#C0392B'],['hold',L('On hold','معلّق'),'#6E6A7C']].map(([k,t,c])=>`<button type="button" class="xd-chip" style="--c:${c}" onclick="go('eng','dash')"><b>${hc[k]}</b>${t}</button>`).join('')}</div></div>
      <div class="xd-bar" role="img" aria-label="${L('Engagements by stage','الارتباطات حسب المرحلة')}">${dstg.filter(x=>x.n).map(x=>`<span style="flex:${x.n};background:${x.c||'#DA1A5D'}" title="${esc(L(x.en,x.ar))}: ${x.n}"></span>`).join('')}</div>
      <div class="xd-leg">${dstg.map(x=>`<span><i style="background:${x.c||'#DA1A5D'}"></i>${esc(L(x.en,x.ar))} <b>${x.n}</b></span>`).join('')}</div></div>`:'';
-  return `<section class="xh" onmousemove="xhMove(event,this)"><span class="xh-fx" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><div class="xh-txt"><span class="xh-tag">★ ${L('Leadership summary','ملخص القيادة')}${role==='csuite'?' · '+L('view only','للعرض فقط'):''}</span>
+  return `<section class="xh" onmousemove="xhMove(event,this)"><svg class="xh-fx" aria-hidden="true" viewBox="0 0 1000 200" preserveAspectRatio="none"><path class="xh-pl" d="M0 150 H600 L620 150 L636 104 L656 186 L676 40 L696 168 L712 150 H800 L816 150 L830 122 L846 174 L860 150 H1000"></path><path class="xh-pl xh-pl2" d="M0 150 H600 L620 150 L636 104 L656 186 L676 40 L696 168 L712 150 H800 L816 150 L830 122 L846 174 L860 150 H1000"></path></svg><div class="xh-txt"><span class="xh-tag">★ ${L('Leadership summary','ملخص القيادة')}${role==='csuite'?' · '+L('view only','للعرض فقط'):''}</span>
      <h1>${hi}${L(', ','، ')}${esc((ME.name||'').split(' ')[0]||'')}</h1><p class="xh-story">${story}</p>${D.noVal?`<p class="xh-warn">⚠ ${noValNote(D)}</p>`:''}<span class="xh-asof">${L('Calculated from live records','محسوب من السجلات الحية')} · ${L('As of','حتى تاريخ')} ${fmtDate(D.today)}</span></div>
     <div class="xh-ctl"><label class="sr-only" for="xPer">${L('Period','الفترة')}</label><select id="xPer" class="txt" onchange="execPeriod=+this.value;render()">${[7,14,30,90].map(n=>`<option value="${n}" ${n===execPeriod?'selected':''}>${L(`Last ${n} days`,`آخر ${n} يوماً`)}</option>`).join('')}</select>
      <button class="btn xh-b" onclick="execEmail()">✉ ${L('Update e-mail','بريد التحديث')}</button><button class="btn xh-b xh-p" onclick="execDeck()">⬇ ${L('Progress deck','عرض التقدم')}</button></div></section>
@@ -181,7 +181,9 @@ async function execDeck(){
     const V='DA1A5D',M='DA1A5D',NV='223266',NI='141B3D',PN='1B2550',PL='8A2A6B',GR='9AA0BC',MU='5A5F7D',LI='F6F7FA',TI='FBE4EC',LN='E3E5EE',W='FFFFFF',INK='1B2550',OK='1E8E5A',WARN='C77700',BAD='C0392B';
     const pptx=new PptxGenJS();pptx.layout='LAYOUT_WIDE';pptx.rtlMode=rtl;pptx.author=ME.name||ME.email;pptx.company='Ideal Innovation House';pptx.title=L('Presales progress update','تحديث تقدم ما قبل البيع');
     let logoW=null,logo=null;try{logoW=await imgData('assets/iih-white.png');logo=await imgData('assets/iih.png')}catch(e){}
-    const BG=glowBg(),GS=gradStrip(1200,24,rtl),GV=cvs(24,600,(g,Wd,H)=>{const x=g.createLinearGradient(0,0,0,H);x.addColorStop(0,'#DA1A5D');x.addColorStop(1,'#223266');g.fillStyle=x;g.fillRect(0,0,Wd,H)});
+    /* v5.3.4: title and closing slides use the IIH deck background (navy → magenta, with the soft arcs) and the IIH robot, as in the IMSIU deck */
+    let BG=null,ROBOT=null;try{BG=await imgData('assets/deck-bg.jpg')}catch(e){}try{ROBOT=await imgData('assets/robot.png')}catch(e){}if(BG&&rtl){try{BG=await new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(cvs(im.width,im.height,(g,Wd)=>{g.translate(Wd,0);g.scale(-1,1);g.drawImage(im,0,0)}));im.onerror=no;im.src=BG})}catch(e){}}if(!BG)BG=glowBg();
+    const GS=gradStrip(1200,24,rtl),GV=cvs(24,600,(g,Wd,H)=>{const x=g.createLinearGradient(0,0,0,H);x.addColorStop(0,'#DA1A5D');x.addColorStop(1,'#223266');g.fillStyle=x;g.fillRect(0,0,Wd,H)});
     const T=(o)=>({fontFace:F,color:INK,rtlMode:rtl,align:al,...o});
     const rv=a=>rtl?a.slice().reverse():a, X=(x,w)=>rtl?13.33-x-w:x;   // mirror positions for Arabic
     let n=0,sec=0;
@@ -225,14 +227,17 @@ async function execDeck(){
     const showP=typeof canPartners==='function'&&canPartners()&&typeof PARTNERS!=='undefined';
     const PS=showP?Object.values(PARTNERS):[];
 
-    // 1 Title
+    // 1 Title — IIH deck background and robot
     let s=pptx.addSlide();n++;s.background={data:BG};
-    if(logoW)s.addImage({data:logoW,x:X(0.8,2.8),y:0.7,w:2.8,h:0.79,sizing:{type:'contain',w:2.8,h:0.79}});
-    s.addText(L('PRESALES','ما قبل البيع').toUpperCase(),T({x:X(0.8,9),y:2.55,w:9,h:0.4,fontSize:14,bold:true,color:'F28AB0',charSpacing:rtl?0:4}));
-    s.addText(L('Progress update','تحديث التقدم'),T({x:X(0.8,11),y:2.95,w:11,h:1.1,fontSize:48,bold:true,fontFace:FB,color:W}));
-    s.addImage({data:GS,x:X(0.8,1.6),y:4.15,w:1.6,h:0.07});
-    s.addText(`${fmtDate(D.today)}  ·  ${periodLabel()}`,T({x:X(0.8,11),y:4.4,w:11,h:0.45,fontSize:18,color:'D9DCEB'}));
-    s.addText(`${L('Prepared by','إعداد')}: ${ME.name||ME.email}`,T({x:X(0.8,11),y:6.5,w:11,h:0.4,fontSize:12,color:'B9BED6'}));
+    if(logoW)s.addImage({data:logoW,x:X(0.55,3.6),y:0.45,w:3.6,h:1.0,sizing:{type:'contain',w:3.6,h:1.0}});
+    if(ROBOT)s.addImage({data:ROBOT,x:X(9.75,2.75),y:1.55,w:2.75,h:4.18});
+    s.addText(L('Empowering Innovation,\nEnriching Lives.','نُمكّن الابتكار،\nونُثري الحياة.'),T({x:X(9.2,3.9),y:5.85,w:3.9,h:0.8,fontSize:15,bold:true,fontFace:FB,color:W}));
+    s.addText(L('PRESALES','ما قبل البيع'),T({x:X(0.62,8.2),y:2.05,w:8.2,h:0.4,fontSize:14,bold:true,color:'F7A8C4',charSpacing:rtl?0:4}));
+    s.addText(L('Progress update','تحديث التقدم'),T({x:X(0.62,8.4),y:2.45,w:8.4,h:1.25,fontSize:54,bold:true,fontFace:FB,color:W}));
+    s.addText(`${fmtDate(D.today)}  ·  ${periodLabel()}`,T({x:X(0.62,8.4),y:3.85,w:8.4,h:0.45,fontSize:18,color:'E4E7F2'}));
+    s.addText(`${L('Prepared by','إعداد')}: ${ME.name||ME.email}`,T({x:X(0.62,8.4),y:4.35,w:8.4,h:0.4,fontSize:13,color:'D9DCEB'}));
+    s.addShape(pptx.ShapeType.roundRect,{x:X(0.62,5.8),y:6.05,w:5.8,h:0.62,fill:{color:'141B3D'},line:{color:'141B3D'},rectRadius:0.08,shadow:{type:'outer',blur:6,offset:2,angle:90,color:'000000',opacity:0.35}});
+    s.addText(L('USA  •  KSA  •  JORDAN  •  OMAN  •  QATAR','الولايات المتحدة  •  السعودية  •  الأردن  •  عُمان  •  قطر'),{x:X(0.62,5.8),y:6.05,w:5.8,h:0.62,fontSize:15,bold:true,fontFace:FB,color:W,align:'center',valign:'middle'});
 
     // 2 Executive summary
     s=slide(L('Executive summary','الملخص التنفيذي'),L(`Position as of ${fmtDate(D.today)}`,`الوضع حتى ${fmtDate(D.today)}`));
@@ -324,13 +329,15 @@ async function execDeck(){
         tbl(s,[L('Expected close','الإغلاق المتوقع'),L('Client','العميل'),L('Stage','المرحلة'),L('Value','القيمة')],D.closing.slice(0,4).map(l=>[l.closeDate,l.org||'',stageName(l.stage),leadVal(l)?sar(leadVal(l)):'—']),{y,colW:[1.8,4.3,3.43,2.6]})}}
     else empty(s,L('Nothing scheduled.','لا يوجد شيء مجدول.'));
 
-    // 12 Closing
+    // 12 Closing — IIH deck background and robot
     s=pptx.addSlide();n++;s.background={data:BG};
-    if(logoW)s.addImage({data:logoW,x:(13.33-3.0)/2,y:2.0,w:3.0,h:0.84,sizing:{type:'contain',w:3.0,h:0.84}});
-    s.addText(L('Thank you','شكراً لكم'),{x:0,y:3.35,w:13.33,h:0.9,fontSize:40,bold:true,fontFace:FB,color:W,align:'center'});
-    s.addImage({data:GS,x:(13.33-1.6)/2,y:4.3,w:1.6,h:0.07});
-    s.addText(L('Full details in the Presales Hub','التفاصيل الكاملة في مركز ما قبل البيع'),{x:0,y:4.55,w:13.33,h:0.4,fontSize:15,color:'D9DCEB',align:'center',fontFace:F});
-    s.addText(location.origin+location.pathname,{x:0,y:4.95,w:13.33,h:0.4,fontSize:12,color:'F28AB0',align:'center',fontFace:F,hyperlink:{url:location.origin+location.pathname+'#exec'}});
+    if(logoW)s.addImage({data:logoW,x:X(0.55,3.6),y:0.45,w:3.6,h:1.0,sizing:{type:'contain',w:3.6,h:1.0}});
+    if(ROBOT)s.addImage({data:ROBOT,x:X(9.75,2.75),y:1.55,w:2.75,h:4.18});
+    s.addText(L('Thank you','شكراً لكم'),T({x:X(0.62,8.4),y:2.6,w:8.4,h:1.1,fontSize:50,bold:true,fontFace:FB,color:W}));
+    s.addImage({data:GS,x:X(0.62,1.6),y:3.75,w:1.6,h:0.07});
+    s.addText(L('Full details in the Presales Hub','التفاصيل الكاملة في مركز ما قبل البيع'),T({x:X(0.62,8.4),y:3.95,w:8.4,h:0.45,fontSize:17,color:'E4E7F2'}));
+    s.addText(location.origin+location.pathname,T({x:X(0.62,8.4),y:4.4,w:8.4,h:0.4,fontSize:13,color:'F7A8C4',hyperlink:{url:location.origin+location.pathname+'#exec'}}));
+    s.addText(L('Empowering Innovation,\nEnriching Lives.','نُمكّن الابتكار،\nونُثري الحياة.'),T({x:X(9.2,3.9),y:5.85,w:3.9,h:0.8,fontSize:15,bold:true,fontFace:FB,color:W}));
 
     await pptx.writeFile({fileName:`IIH_Presales_Progress_${todayStr()}_${lang.toUpperCase()}.pptx`});
     toast(L('Deck downloaded','تم تنزيل العرض'));
@@ -352,5 +359,5 @@ const EXO=new Set();
 function exo(id,title,teaser,body){return `<details class="card xx" data-x="${id}" ${EXO.has(id)?'open':''} ontoggle="this.open?EXO.add('${id}'):EXO.delete('${id}')"><summary><span class="xx-t">${title}</span><span class="xx-s">${teaser}</span></summary><div class="xx-b">${body}</div></details>`}
 function exoOpen(id){EXO.add(id);const d=document.querySelector(`details[data-x="${id}"]`);if(d){d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'})}}
 
-/* v5.3.2: live motion on the summary banner — a light follows the pointer while the brand gradient flows and the logo's dots drift */
+/* v5.3.2: live motion on the summary banner — a light follows the pointer while the brand gradient flows; v5.3.4: a pulse line runs across it */
 function xhMove(ev,el){const r=el.getBoundingClientRect();el.style.setProperty('--mx',((ev.clientX-r.left)/r.width*100).toFixed(1)+'%');el.style.setProperty('--my',((ev.clientY-r.top)/r.height*100).toFixed(1)+'%')}
