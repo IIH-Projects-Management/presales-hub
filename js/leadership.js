@@ -164,20 +164,24 @@ function execEml(){const E=execEmailParts();const b64=s=>btoa(unescape(encodeURI
 /* ---- PowerPoint progress deck (pptxgenjs, loaded only when needed) — styled after iih.ai ---- */
 function loadScript(src){return new Promise((ok,bad)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>bad(new Error('load '+src));document.head.appendChild(s)})}
 async function imgData(u){const b=await (await fetch(u)).blob();return await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}
-/* gradients are painted on a canvas because PowerPoint shapes from pptxgenjs only take flat colours */
+/* gradients are painted on a canvas because PowerPoint shapes from pptxgenjs only take flat colours.
+   v5.3.3: IIH brand guide (IIH_Branding_Sept2024) — magenta #DA1A5D, navy #223266, gradient magenta → navy, Poppins */
 function cvs(w,h,paint){const c=document.createElement('canvas');c.width=w;c.height=h;paint(c.getContext('2d'),w,h);return c.toDataURL('image/png')}
-const gradStrip=(w=1200,h=24,rtl)=>cvs(w,h,(g,W,H)=>{const x=g.createLinearGradient(rtl?W:0,0,rtl?0:W,0);x.addColorStop(0,'#DA1A5D');x.addColorStop(1,'#DA1A5D');g.fillStyle=x;g.fillRect(0,0,W,H)});
-const glowBg=()=>cvs(1600,900,(g,W,H)=>{g.fillStyle='#141B3D';g.fillRect(0,0,W,H);
-  [[W*.86,H*.18,W*.42,'rgba(183,0,165,0.55)'],[W*.12,H*.95,W*.5,'rgba(107,0,157,0.65)'],[W*.55,H*.55,W*.35,'rgba(63,31,85,0.45)']].forEach(([x,y,r,c])=>{const rg=g.createRadialGradient(x,y,0,x,y,r);rg.addColorStop(0,c);rg.addColorStop(1,'rgba(1,1,19,0)');g.fillStyle=rg;g.fillRect(0,0,W,H)});
-  g.strokeStyle='rgba(255,255,255,0.05)';g.lineWidth=1;for(let i=0;i<W;i+=64){g.beginPath();g.moveTo(i,0);g.lineTo(i,H);g.stroke()}for(let j=0;j<H;j+=64){g.beginPath();g.moveTo(0,j);g.lineTo(W,j);g.stroke()}});
+const gradStrip=(w=1200,h=24,rtl)=>cvs(w,h,(g,W,H)=>{const x=g.createLinearGradient(rtl?W:0,0,rtl?0:W,0);x.addColorStop(0,'#DA1A5D');x.addColorStop(1,'#223266');g.fillStyle=x;g.fillRect(0,0,W,H)});
+const glowBg=()=>cvs(1600,900,(g,W,H)=>{const base=g.createLinearGradient(0,0,W,H);base.addColorStop(0,'#141B3D');base.addColorStop(.55,'#223266');base.addColorStop(1,'#3A2460');g.fillStyle=base;g.fillRect(0,0,W,H);
+  [[W*.9,H*.12,W*.45,'rgba(218,26,93,0.55)'],[W*.08,H*1.05,W*.5,'rgba(34,50,102,0.9)'],[W*.62,H*.7,W*.3,'rgba(138,42,107,0.35)']].forEach(([x,y,r,c])=>{const rg=g.createRadialGradient(x,y,0,x,y,r);rg.addColorStop(0,c);rg.addColorStop(1,'rgba(20,27,61,0)');g.fillStyle=rg;g.fillRect(0,0,W,H)});
+  /* the logo's dots, large and faint */
+  [[W*.80,H*.30,110,.07],[W*.93,H*.52,60,.10],[W*.72,H*.62,38,.12],[W*.88,H*.80,150,.05],[W*.66,H*.18,24,.16]].forEach(([x,y,r,a])=>{g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fillStyle=`rgba(255,255,255,${a})`;g.fill()});
+  g.beginPath();g.arc(W*.95,H*.30,30,0,Math.PI*2);g.fillStyle='rgba(218,26,93,0.55)';g.fill()});
 async function execDeck(){
   toast(L('Building the deck…','جارٍ إعداد العرض…'));
   try{if(!window.PptxGenJS)await loadScript('js/vendor/pptxgen.bundle.js');
-    const D=execData(),N=execNotes(),rtl=lang==='ar',F=rtl?'Arial':'Segoe UI',FB=rtl?'Arial':'Segoe UI Semibold',al=rtl?'right':'left';
-    const V='6B009D',M='B700A5',NI='010113',PN='1E1F31',PL='3F1F55',GR='A2A2A2',MU='6E6A7C',LI='F5EEF9',W='FFFFFF',INK='1E1F31';
+    const D=execData(),N=execNotes(),rtl=lang==='ar',F=rtl?'Arial':'Poppins',FB=rtl?'Arial':'Poppins SemiBold',al=rtl?'right':'left';
+    /* brand palette */
+    const V='DA1A5D',M='DA1A5D',NV='223266',NI='141B3D',PN='1B2550',PL='8A2A6B',GR='9AA0BC',MU='5A5F7D',LI='F6F7FA',TI='FBE4EC',LN='E3E5EE',W='FFFFFF',INK='1B2550',OK='1E8E5A',WARN='C77700',BAD='C0392B';
     const pptx=new PptxGenJS();pptx.layout='LAYOUT_WIDE';pptx.rtlMode=rtl;pptx.author=ME.name||ME.email;pptx.company='Ideal Innovation House';pptx.title=L('Presales progress update','تحديث تقدم ما قبل البيع');
     let logoW=null,logo=null;try{logoW=await imgData('assets/iih-white.png');logo=await imgData('assets/iih.png')}catch(e){}
-    const BG=glowBg(),GS=gradStrip(1200,24,rtl),GV=cvs(24,600,(g,Wd,H)=>{const x=g.createLinearGradient(0,0,0,H);x.addColorStop(0,'#DA1A5D');x.addColorStop(1,'#DA1A5D');g.fillStyle=x;g.fillRect(0,0,Wd,H)});
+    const BG=glowBg(),GS=gradStrip(1200,24,rtl),GV=cvs(24,600,(g,Wd,H)=>{const x=g.createLinearGradient(0,0,0,H);x.addColorStop(0,'#DA1A5D');x.addColorStop(1,'#223266');g.fillStyle=x;g.fillRect(0,0,Wd,H)});
     const T=(o)=>({fontFace:F,color:INK,rtlMode:rtl,align:al,...o});
     const rv=a=>rtl?a.slice().reverse():a, X=(x,w)=>rtl?13.33-x-w:x;   // mirror positions for Arabic
     let n=0,sec=0;
@@ -185,93 +189,148 @@ async function execDeck(){
       s.addImage({data:GV,x:rtl?13.21:0,y:0,w:0.12,h:7.5});
       s.addText(String(sec).padStart(2,'0'),T({x:X(0.6,0.8),w:0.8,y:0.42,h:0.4,fontSize:13,bold:true,color:M}));
       s.addImage({data:GS,x:X(1.35,0.9),y:0.6,w:0.9,h:0.05});
-      s.addText(title,T({x:X(0.6,10),y:0.82,w:10,h:0.62,fontSize:28,fontFace:FB,bold:true,color:INK}));
+      s.addText(title,T({x:X(0.6,10),y:0.82,w:10,h:0.62,fontSize:28,fontFace:FB,bold:true,color:NV}));
       if(sub)s.addText(sub,T({x:X(0.6,10),y:1.42,w:10,h:0.35,fontSize:12.5,color:MU}));
-      if(logo)s.addImage({data:logo,x:X(11.45,1.3),y:0.45,w:1.3,h:0.52,sizing:{type:'contain',w:1.3,h:0.52}});
+      if(logo)s.addImage({data:logo,x:X(11.25,1.5),y:0.45,w:1.5,h:0.42,sizing:{type:'contain',w:1.5,h:0.42}});
       s.addImage({data:GS,x:0.6,y:7.0,w:12.13,h:0.015});
       s.addText(`IIH · ${L('Presales progress update','تحديث تقدم ما قبل البيع')} · ${fmtDate(D.today)}`,T({x:X(0.6,8),y:7.05,w:8,h:0.3,fontSize:9,color:GR}));
-      s.addText(String(n),{x:X(12.1,0.63),y:7.05,w:0.63,h:0.3,fontSize:9,bold:true,color:V,align:rtl?'left':'right',fontFace:F});return s};
+      s.addText(String(n),{x:X(12.1,0.63),y:7.05,w:0.63,h:0.3,fontSize:9,bold:true,color:M,align:rtl?'left':'right',fontFace:F});return s};
     const empty=(s,t,y=2.0)=>s.addText(t,T({x:X(0.6,12),y,w:12,h:0.5,fontSize:14,color:MU,italic:true}));
     const tbl=(s,head,rows,opt={})=>{const o={x:0.6,y:2.0,w:12.13,...opt};o.x=X(o.x,o.w);if(o.colW)o.colW=rv(o.colW);
-      s.addTable([rv(head).map(h=>({text:h,options:{bold:true,color:W,fill:{color:V},fontFace:F,fontSize:o.fs?o.fs+0.5:12,align:al,valign:'middle'}})),...rows.map((r,i)=>rv(r).map(c=>({text:String(c),options:{fontFace:F,fontSize:o.fs||11.5,color:INK,align:al,valign:'middle',fill:{color:i%2?LI:W}}})))],{border:{type:'solid',pt:0.5,color:'E7E1EE'},autoPage:false,rowH:o.rowH||0.38,...o})};
-    const darkCard=(s,x,y,w,h,label,value,sub,accent)=>{s.addShape(pptx.ShapeType.roundRect,{x,y,w,h,fill:{color:PN},line:{color:PN},rectRadius:0.12});
+      s.addTable([rv(head).map(h=>({text:h,options:{bold:true,color:W,fill:{color:NV},fontFace:F,fontSize:o.fs?o.fs+0.5:12,align:al,valign:'middle'}})),...rows.map((r,i)=>rv(r).map(c=>({text:String(c),options:{fontFace:F,fontSize:o.fs||11.5,color:INK,align:al,valign:'middle',fill:{color:i%2?LI:W}}})))],{border:{type:'solid',pt:0.5,color:LN},autoPage:false,rowH:o.rowH||0.38,...o})};
+    const darkCard=(s,x,y,w,h,label,value,sub,accent)=>{s.addShape(pptx.ShapeType.roundRect,{x,y,w,h,fill:{color:NV},line:{color:NV},rectRadius:0.12});
       s.addImage({data:GS,x:x+0.25,y:y+0.25,w:0.6,h:0.05});
-      s.addText(label,T({x:x+0.25,y:y+0.38,w:w-0.5,h:0.35,fontSize:11.5,color:GR}));
-      s.addText(value,T({x:x+0.25,y:y+0.72,w:w-0.5,h:0.7,fontSize:30,bold:true,fontFace:FB,color:accent||W}));
-      if(sub)s.addText(sub,T({x:x+0.25,y:y+h-0.5,w:w-0.5,h:0.35,fontSize:10.5,color:'CFC8DA'}))};
-    const chartOpt={valAxisHidden:true,valGridLine:{style:'none'},catAxisLabelFontFace:F,catAxisLabelFontSize:11,catAxisLabelColor:INK,catAxisLineShow:false,showValue:true,dataLabelFontSize:11,dataLabelColor:INK,dataLabelFontFace:F,showLegend:false};
+      s.addText(label,T({x:x+0.25,y:y+0.38,w:w-0.5,h:0.35,fontSize:11.5,color:'C9CDE0'}));
+      s.addText(value,T({x:x+0.25,y:y+0.72,w:w-0.5,h:0.7,fontSize:28,bold:true,fontFace:FB,color:accent||W}));
+      if(sub)s.addText(sub,T({x:x+0.25,y:y+h-0.5,w:w-0.5,h:0.35,fontSize:10.5,color:'C9CDE0'}))};
+    const tile=(s,x,y,w,h,num,label,c,bg)=>{s.addShape(pptx.ShapeType.roundRect,{x,y,w,h,fill:{color:bg},line:{color:bg},rectRadius:0.1});
+      s.addText(String(num),T({x:x+0.2,y:y+0.15,w:w-0.4,h:0.75,fontSize:32,bold:true,fontFace:FB,color:c}));
+      s.addText(label,T({x:x+0.2,y:y+0.9,w:w-0.4,h:h-1.0,fontSize:12,color:INK,valign:'top'}))};
+    const chartOpt={catAxisLabelFrequency:1,valAxisHidden:true,valGridLine:{style:'none'},catAxisLabelFontFace:F,catAxisLabelFontSize:11,catAxisLabelColor:INK,catAxisLineShow:false,showValue:true,dataLabelFontSize:11,dataLabelColor:INK,dataLabelFontFace:F,showLegend:false};
+    /* engagement, action, risk, decision and partner figures — the same rules as the hub's pages */
+    const AC=typeof ACTIONS!=='undefined'?ACTIONS:[],RS=typeof RISKS!=='undefined'?RISKS:[],DC=typeof DECS!=='undefined'?DECS:[],ES=typeof ENG!=='undefined'?Object.values(ENG):[];
+    const odA=AC.filter(a=>typeof isOverdue==='function'&&isOverdue(a)).sort((a,b)=>String(a.due||'').localeCompare(String(b.due||'')));
+    const blk=RS.filter(r=>r.type==='blocker'&&!['closed','resolved'].includes(r.status));
+    const decL=DC.filter(d=>d.status==='pending'&&d.leadership).sort((a,b)=>String(a.deadline||'9').localeCompare(String(b.deadline||'9')));
+    const actE=ES.filter(e=>(e.outcome||'active')==='active'||e.outcome==='onhold'),hc={ontrack:0,atrisk:0,blocked:0,hold:0};
+    const hOf=e=>{try{return engHealth(e).s}catch(x){return ''}};actE.forEach(e=>{const h=hOf(e);if(h in hc)hc[h]++});
+    const eName=e=>{try{return engName(e)}catch(x){return e.name||''}},aName=e=>(typeof ACC!=='undefined'&&ACC[e.accountId]&&ACC[e.accountId].name)||'';
+    const jOf=(e,l)=>{try{return journeyPos(e,l)}catch(x){return l?l.stage:'new'}};
+    /* one journey: every lead once (won leads placed by their engagement), plus engagements with no lead */
+    const steps=typeof journeySteps==='function'?journeySteps():STAGES.filter(x=>x.id!=='lost').map(x=>[x.id,x.en,x.ar]);
+    const jc={};steps.forEach(([id])=>jc[id]={n:0,v:0});
+    LEADS.filter(l=>l.stage!=='lost').forEach(l=>{const e=typeof engOfLead==='function'?engOfLead(l):null,p=l.stage==='won'&&e?jOf(e,l):l.stage;if(jc[p]){jc[p].n++;jc[p].v+=leadVal(l)}});
+    ES.filter(e=>!(typeof leadOfEng==='function'&&leadOfEng(e))).forEach(e=>{const p=jOf(e,null);if(jc[p])jc[p].n++});
+    const jName2=id=>{const st=steps.find(x=>x[0]===id);return st?L(st[1],st[2]):id};
+    const showP=typeof canPartners==='function'&&canPartners()&&typeof PARTNERS!=='undefined';
+    const PS=showP?Object.values(PARTNERS):[];
 
     // 1 Title
     let s=pptx.addSlide();n++;s.background={data:BG};
-    if(logoW)s.addImage({data:logoW,x:X(0.8,2.4),y:0.7,w:2.4,h:0.95,sizing:{type:'contain',w:2.4,h:0.95}});
-    s.addText(L('PRESALES','ما قبل البيع').toUpperCase(),T({x:X(0.8,9),y:2.55,w:9,h:0.4,fontSize:14,bold:true,color:'D36BDB',charSpacing:rtl?0:4}));
+    if(logoW)s.addImage({data:logoW,x:X(0.8,2.8),y:0.7,w:2.8,h:0.79,sizing:{type:'contain',w:2.8,h:0.79}});
+    s.addText(L('PRESALES','ما قبل البيع').toUpperCase(),T({x:X(0.8,9),y:2.55,w:9,h:0.4,fontSize:14,bold:true,color:'F28AB0',charSpacing:rtl?0:4}));
     s.addText(L('Progress update','تحديث التقدم'),T({x:X(0.8,11),y:2.95,w:11,h:1.1,fontSize:48,bold:true,fontFace:FB,color:W}));
     s.addImage({data:GS,x:X(0.8,1.6),y:4.15,w:1.6,h:0.07});
-    s.addText(`${fmtDate(D.today)}  ·  ${periodLabel()}`,T({x:X(0.8,11),y:4.4,w:11,h:0.45,fontSize:18,color:'DCD6E6'}));
-    s.addText(`${L('Prepared by','إعداد')}: ${ME.name||ME.email}`,T({x:X(0.8,11),y:6.5,w:11,h:0.4,fontSize:12,color:GR}));
+    s.addText(`${fmtDate(D.today)}  ·  ${periodLabel()}`,T({x:X(0.8,11),y:4.4,w:11,h:0.45,fontSize:18,color:'D9DCEB'}));
+    s.addText(`${L('Prepared by','إعداد')}: ${ME.name||ME.email}`,T({x:X(0.8,11),y:6.5,w:11,h:0.4,fontSize:12,color:'B9BED6'}));
 
     // 2 Executive summary
     s=slide(L('Executive summary','الملخص التنفيذي'),L(`Position as of ${fmtDate(D.today)}`,`الوضع حتى ${fmtDate(D.today)}`));
-    const K=[[L('Open leads','الفرص المفتوحة'),String(D.open.length),`+${D.newP.length} ${L('new','جديدة')} · ${periodLabel()}`],[L('Open pipeline','قيمة الفرص المفتوحة'),pipeV(D,D.pipe),D.noVal?noValNote(D):`${L('Weighted','مرجّح')}: ${sar(D.wtd)}`],[L('Won to date','الفوز حتى الآن'),sar(D.wonV),`${D.won.length} ${L('deals','صفقة')}`],[L('Win rate','نسبة الفوز'),D.winRate==null?'—':D.winRate+'%',`${D.won.length} ${L('won','فوز')} / ${D.lost.length} ${L('lost','خسارة')}`]];
-    K.forEach(([t,v,sb],i)=>darkCard(s,X(0.6+(i%2)*3.15,3.0),2.0+Math.floor(i/2)*2.45,3.0,2.25,t,v,sb,i===2?'7FE0BE':W));
-    s.addShape(pptx.ShapeType.roundRect,{x:X(7.1,5.63),y:2.0,w:5.63,h:4.7,fill:{color:LI},line:{color:LI},rectRadius:0.12});
-    s.addText(L('Highlights','أبرز النقاط'),T({x:X(7.4,5),y:2.2,w:5,h:0.45,fontSize:16,bold:true,fontFace:FB,color:V}));
+    const K=[[L('Open leads','الفرص المفتوحة'),String(D.open.length),`+${D.newP.length} ${L('new','جديدة')} · ${periodLabel()}`],[L('Open pipeline','قيمة الفرص المفتوحة'),pipeV(D,D.pipe),D.noVal?noValNote(D):`${L('Expected','المتوقع')}: ${sar(D.wtd)}`],[L('Won to date','الفوز حتى الآن'),sar(D.wonV),`${D.won.length} ${L('deals','صفقة')}`],[L('Win rate','نسبة الفوز'),D.winRate==null?'—':D.winRate+'%',`${D.won.length} ${L('won','فوز')} / ${D.lost.length} ${L('lost','خسارة')}`]];
+    K.forEach(([t,v,sb],i)=>darkCard(s,X(0.6+(i%2)*3.15,3.0),2.0+Math.floor(i/2)*2.45,3.0,2.25,t,v,sb,i===2?'8FE3C0':i===1?'F7A8C4':W));
+    s.addShape(pptx.ShapeType.roundRect,{x:X(7.1,5.63),y:2.0,w:5.63,h:4.7,fill:{color:TI},line:{color:TI},rectRadius:0.12});
+    s.addText(L('Highlights','أبرز النقاط'),T({x:X(7.4,5),y:2.2,w:5,h:0.45,fontSize:16,bold:true,fontFace:FB,color:M}));
     const hl=[...(N.msg?N.msg.split('\n').filter(x=>x.trim()).map(x=>stripBullet(x)):[]),
       `${D.newP.length} ${L('new leads','فرص جديدة')}, ${D.wonP.length} ${L('won','فوز')}, ${D.lostP.length} ${L('lost','خسارة')} · ${periodLabel()}`,
-      D.overdue.length?`${L('Overdue follow-ups','متابعات متأخرة')}: ${D.overdue.length}`:L('No overdue follow-ups','لا توجد متابعات متأخرة'),
+      `${actE.length} ${L('active client engagements','ارتباطات عملاء نشطة')}: ${hc.ontrack} ${L('on track','في المسار')}, ${hc.atrisk} ${L('at risk','معرّضة للخطر')}, ${hc.blocked} ${L('blocked','متوقفة')}`,
+      D.overdue.length||odA.length?`${L('Overdue','متأخرة')}: ${D.overdue.length} ${L('lead follow-ups','متابعات فرص')}, ${odA.length} ${L('client actions','إجراءات عملاء')}`:L('Nothing overdue','لا يوجد ما هو متأخر'),
+      ...(decL.length?[`${decL.length} ${L('decisions waiting for leadership','قرارات بانتظار القيادة')}`]:[]),
       ...(D.top[0]?[`${L('Largest open opportunity','أكبر فرصة مفتوحة')}: ${D.top[0].org}${leadVal(D.top[0])?' ('+sar(leadVal(D.top[0]))+')':''}`]:[])];
-    s.addText(pptBul(hl),T({x:X(7.4,5.1),y:2.7,w:5.1,h:3.8,fontSize:14,valign:'top',paraSpaceAfter:8}));
+    s.addText(pptBul(hl),T({x:X(7.4,5.1),y:2.7,w:5.1,h:3.8,fontSize:13.5,valign:'top',paraSpaceAfter:8}));
 
-    // 3 Pipeline by stage
-    s=slide(L('Pipeline by stage','الفرص حسب المرحلة'),L('Number of leads in each stage, with total value','عدد الفرص في كل مرحلة مع إجمالي القيمة'));
-    if(D.total){const st=D.stages;s.addChart(pptx.ChartType.bar,[{name:L('Leads','الفرص'),labels:st.map(x=>x.name),values:st.map(x=>x.n)}],{x:X(0.6,7.3),y:1.95,w:7.3,h:4.9,barDir:'bar',barGapWidthPct:45,chartColors:st.map(x=>x.c.replace('#','')),catAxisOrientation:'maxMin',...chartOpt});
-      tbl(s,[L('Stage','المرحلة'),L('Leads','الفرص'),L('Value','القيمة')],st.map(x=>[x.name,String(x.n),x.v?sar(x.v):'—']),{x:8.2,y:2.05,w:4.53,colW:[2.2,0.9,1.43],fs:10.5,rowH:0.32})}
+    // 3 Priorities today — the same five figures as the hub's Leadership summary
+    s=slide(L('Priorities today','أولويات اليوم'),L('What needs action first, from the live records','ما يحتاج إلى إجراء أولاً، من السجلات الحية'));
+    [[D.overdue.length,L('Overdue lead follow-ups','متابعات فرص متأخرة'),1],[odA.length,L('Overdue client actions','إجراءات عملاء متأخرة'),1],[blk.length,L('Open blockers','عوائق مفتوحة'),1],[D.stale.length,L('Leads with no update for 14+ days','فرص دون تحديث 14+ يوماً'),1],[D.upcoming.length,L('Next steps due in 14 days','خطوات مستحقة خلال 14 يوماً'),0]]
+      .forEach(([v,t,warn],i)=>tile(s,X(0.6+i*2.47,2.3),2.0,2.3,1.75,v,t,v&&warn?BAD:v?NV:OK,v&&warn?'FDECEA':v?'EEF0F6':'E6F3EC'));
+    const pr=[...D.overdue.slice(0,3).map(l=>[L('Lead follow-up','متابعة فرصة'),l.org||'',`${l.nextStep||''}${l.nextDate?' · '+l.nextDate:''}`,l.owner||'—']),
+      ...odA.slice(0,3).map(a=>{const e=ENG[a.engagementId||a.clientId];return [L('Client action','إجراء عميل'),e?(aName(e)||eName(e)):'',`${a.title||''}${a.due?' · '+a.due:''}`,a.ownerName||'—']}),
+      ...blk.slice(0,3).map(r=>{const e=ENG[r.engagementId||r.clientId];return [L('Blocker','عائق'),e?(aName(e)||eName(e)):'',r.title||'',r.ownerName||r.owner||'—']})];
+    if(pr.length)tbl(s,[L('Type','النوع'),L('Client','العميل'),L('What','ماذا'),L('Owner','المسؤول')],pr.slice(0,7),{y:4.0,colW:[1.9,2.8,5.63,1.8],rowH:0.36,fs:11});
+    else empty(s,L('Nothing overdue or blocked.','لا يوجد ما هو متأخر أو متوقف.'),4.1);
+
+    // 4 Client journey — one journey for sales and delivery
+    s=slide(L('Client journey','رحلة العميل'),L('Every client once, from first contact to handover; value from the leads','كل عميل مرة واحدة من أول تواصل حتى التسليم؛ والقيمة من الفرص'));
+    if(D.total||ES.length){const js=steps.map(([id])=>({id,name:jName2(id),n:jc[id].n,v:jc[id].v,post:!!(typeof J_ENG!=='undefined'&&J_ENG[id])}));
+      const shortN={techscope:L('Technical scope','النطاق الفني'),handover:L('Handover','التسليم')};
+      s.addChart(pptx.ChartType.bar,[{name:L('Clients','العملاء'),labels:js.map(x=>shortN[x.id]||x.name),values:js.map(x=>x.n)}],{x:X(0.6,7.3),y:1.95,w:7.3,h:4.9,barDir:'bar',barGapWidthPct:35,catAxisLabelFontSize:10.5,chartColors:js.map(x=>x.post||x.id==='won'?NV:M),catAxisOrientation:'maxMin',...chartOpt});
+      tbl(s,[L('Stage','المرحلة'),L('Clients','العملاء'),L('Value','القيمة')],js.map(x=>[x.name,String(x.n),x.v?sar(x.v):'—']),{x:8.2,y:2.0,w:4.53,colW:[2.3,0.9,1.33],fs:10,rowH:0.31});
+      if(D.lost.length)s.addText(`${L('Lost (not on the journey)','خسارة (خارج الرحلة)')}: ${D.lost.length}`,T({x:X(8.2,4.53),y:5.6,w:4.53,h:0.3,fontSize:10,color:MU}))}
     else empty(s,L('No leads yet.','لا توجد فرص بعد.'));
-
-    // 4 Product demand
-    s=slide(L('Demand by product','الطلب حسب المنتج'),L('Open leads that include each product','الفرص المفتوحة التي تتضمن كل منتج'));
-    if(D.products.length){s.addChart(pptx.ChartType.bar,[{name:L('Open leads','الفرص المفتوحة'),labels:D.products.map(p=>p.name),values:D.products.map(p=>p.n)}],{x:X(0.6,7.3),y:1.95,w:7.3,h:4.9,barDir:'col',barGapWidthPct:55,chartColors:D.products.map((p,i)=>i%2?M:V),...chartOpt});
-      tbl(s,[L('Product','المنتج'),L('Open','مفتوحة'),L('Value','القيمة'),L('Won','فوز')],D.products.map(p=>[p.name,String(p.n),p.v?sar(p.v):'—',String(p.won)]),{x:8.2,y:2.05,w:4.53,colW:[1.9,0.75,1.2,0.68],fs:10.5,rowH:0.32})}
-    else empty(s,L('No products linked to leads yet.','لا توجد منتجات مرتبطة بالفرص بعد.'));
 
     // 5 Top opportunities
     s=slide(L('Top opportunities','أهم الفرص'),L('Open leads ranked by value × win probability','الفرص المفتوحة مرتبة حسب القيمة × احتمالية الفوز'));
     if(D.top.length)tbl(s,[L('Client','العميل'),L('Stage','المرحلة'),L('Products','المنتجات'),L('Value','القيمة'),L('Win %','احتمال الفوز'),L('Next step','الخطوة التالية'),L('Owner','المسؤول')],
-      D.top.map(l=>[l.org||'',stageName(l.stage),(l.products||[]).map(pName).join(', ')||'—',leadVal(l)?sar(leadVal(l)):'—',leadProb(l)+'%',(l.nextStep||'—')+(l.nextDate?` (${l.nextDate})`:''),l.owner||'—']),{colW:[2.2,1.4,2.1,1.2,0.93,3.0,1.3],rowH:0.62});
+      D.top.map(l=>[l.org||'',stageName(l.stage),(l.products||[]).map(pName).join(', ')||'—',leadVal(l)?sar(leadVal(l)):'—',leadProb(l)+'%',(l.nextStep||'—')+(l.nextDate?` (${l.nextDate})`:''),(l.owner||'—')+(l.partner&&l.partner.name?`\n${L('via','عبر')} ${l.partner.name}`:'')]),{colW:[2.2,1.4,2.1,1.2,0.93,3.0,1.3],rowH:0.62});
     else empty(s,L('No open leads.','لا توجد فرص مفتوحة.'));
 
-    // 6 What moved
+    // 6 Product demand
+    s=slide(L('Demand by product','الطلب حسب المنتج'),L('Open leads that include each product','الفرص المفتوحة التي تتضمن كل منتج'));
+    if(D.products.length){s.addChart(pptx.ChartType.bar,[{name:L('Open leads','الفرص المفتوحة'),labels:D.products.map(p=>p.name),values:D.products.map(p=>p.n)}],{x:X(0.6,7.3),y:1.95,w:7.3,h:4.9,barDir:'col',barGapWidthPct:55,chartColors:D.products.map((p,i)=>i%2?NV:M),...chartOpt});
+      tbl(s,[L('Product','المنتج'),L('Open','مفتوحة'),L('Value','القيمة'),L('Won','فوز')],D.products.map(p=>[p.name,String(p.n),p.v?sar(p.v):'—',String(p.won)]),{x:8.2,y:2.05,w:4.53,colW:[1.9,0.75,1.2,0.68],fs:10.5,rowH:0.32})}
+    else empty(s,L('No products linked to leads yet.','لا توجد منتجات مرتبطة بالفرص بعد.'));
+
+    // 7 Delivery at a glance — client engagements by journey stage and health
+    s=slide(L('Delivery at a glance','التنفيذ في لمحة'),`${actE.length} ${L('active client engagements, by stage and health','ارتباط عميل نشط حسب المرحلة والحالة')}`);
+    [[hc.ontrack,L('On track','في المسار'),OK,'E6F3EC'],[hc.atrisk,L('At risk','معرّض للخطر'),WARN,'FFF3DC'],[hc.blocked,L('Blocked','متوقف'),BAD,'FDECEA'],[hc.hold,L('On hold','معلّق'),MU,'EEF0F6']]
+      .forEach(([v,t,c,bg],i)=>tile(s,X(0.6+i*3.08,2.9),1.95,2.9,1.45,v,t,c,bg));
+    if(actE.length){const hl2=h=>({ontrack:L('On track','في المسار'),atrisk:L('At risk','معرّض للخطر'),blocked:L('Blocked','متوقف'),hold:L('On hold','معلّق')}[h]||'—');
+      const rows=actE.slice().sort((a,b)=>['blocked','atrisk','hold','ontrack'].indexOf(hOf(a))-['blocked','atrisk','hold','ontrack'].indexOf(hOf(b))).slice(0,8).map(e=>{const l=typeof leadOfEng==='function'?leadOfEng(e):null,np=typeof nextPlanned==='function'?nextPlanned(e):null;
+        return [aName(e)||'',eName(e)||'',jName2(jOf(e,l)),hl2(hOf(e)),np?`${np.d} · ${np.title||''}`:'—',(e.pm&&e.pm.name)||'—']});
+      tbl(s,[L('Client','العميل'),L('Engagement','الارتباط'),L('Journey stage','مرحلة الرحلة'),L('Health','الحالة'),L('Next activity','النشاط القادم'),L('PM','مدير المشروع')],rows,{y:3.65,colW:[2.2,2.6,1.9,1.2,2.9,1.33],rowH:0.36,fs:10.5})}
+    else empty(s,L('No active client engagements.','لا توجد ارتباطات عملاء نشطة.'),3.8);
+
+    // 8 Partners (Leadership, C-suite and account managers only)
+    if(showP){s=slide(L('Partners','الشركاء'),L('Partnership pipeline: potential, existing, and partners with spend','مسار الشراكات: محتملون وحاليون وشركاء لديهم إنفاق'));
+      const pc=k=>PS.filter(p=>pColumn(p)===k).length;
+      [[pc('potential'),L('Potential partners','شركاء محتملون'),'F7A8C4'],[pc('existing'),L('Existing partners','شركاء حاليون'),W],[pc('spend'),L('Partners with spend','شركاء لديهم إنفاق'),'8FE3C0']].forEach(([v,t,c],i)=>darkCard(s,X(0.6+i*4.1,3.93),1.95,3.93,1.6,t,String(v),'',c));
+      if(PS.length){const byCur={};PS.forEach(p=>(p.deals||[]).forEach(d=>{const c=d.currency||'SAR';byCur[c]=(byCur[c]||0)+(+d.amount||0)}));
+        tbl(s,[L('Partner','الشريك'),L('Stage','المرحلة'),L('Closed deals','صفقات مغلقة'),L('Spend','الإنفاق'),L('Linked leads','فرص مرتبطة')],PS.slice().sort((a,b)=>pSpend(b)-pSpend(a)).slice(0,7).map(p=>[p.name||'',(P_STAGES.find(x=>x[0]===pColumn(p))||[])[rtl?2:1]||'',String((p.deals||[]).length),(p.deals||[]).length?pMoney(pSpend(p),(p.deals[0]||{}).currency):'—',String(LEADS.filter(l=>l.partner&&l.partner.id===p.id).length)]),{y:3.8,colW:[3.0,2.6,1.9,2.4,2.23],rowH:0.36,fs:11});
+        const tot=Object.entries(byCur).map(([c,v])=>pMoney(v,c)).join(' · ');if(tot)s.addText(`${L('Total spend','إجمالي الإنفاق')}: ${tot}`,T({x:X(0.6,12),y:6.55,w:12,h:0.35,fontSize:12,bold:true,color:NV}))}
+      else empty(s,L('No partners recorded yet.','لا يوجد شركاء مسجلون بعد.'),3.9)}
+
+    // 9 What moved
     s=slide(L('What moved','ما الذي تحرك'),periodLabel());
-    [[L('New leads','فرص جديدة'),D.newP,W],[L('Won','فوز'),D.wonP,'7FE0BE'],[L('Lost','خسارة'),D.lostP,'FF9AA2']].forEach(([t,a,c],i)=>darkCard(s,X(0.6+i*4.1,3.93),1.95,3.93,1.85,t,String(a.length),a.slice(0,3).map(l=>l.org||'').join(', ')||'—',c));
+    [[L('New leads','فرص جديدة'),D.newP,W],[L('Won','فوز'),D.wonP,'8FE3C0'],[L('Lost','خسارة'),D.lostP,'F7A8C4']].forEach(([t,a,c],i)=>darkCard(s,X(0.6+i*4.1,3.93),1.95,3.93,1.85,t,String(a.length),a.slice(0,3).map(l=>l.org||'').join(', ')||'—',c));
     if(D.updates.length)tbl(s,[L('Date','التاريخ'),L('Client','العميل'),L('Update','التحديث')],D.updates.slice(0,7).map(u=>[u.d,u.org||'',(u.text||'').slice(0,120)]),{y:4.0,colW:[1.4,2.6,8.13]});
     else empty(s,L('No updates logged in this period.','لا توجد تحديثات مسجلة خلال هذه الفترة.'),3.7);
 
-    // 7 Attention and decisions
+    // 10 Attention and decisions
     s=slide(L('Needs attention & decisions','ما يحتاج إلى اهتمام وقرارات'),L('Where leadership support can unblock progress','حيث يمكن لدعم القيادة تسريع التقدم'));
-    const att=[...D.overdue.map(l=>`${L('Overdue','متأخرة')}: ${l.org} — ${l.nextStep||''} (${l.nextDate}, ${l.owner||L('unassigned','غير مسند')})`),...D.stale.filter(l=>!D.overdue.includes(l)).map(l=>`${L('No update for 14+ days','دون تحديث لأكثر من 14 يوماً')}: ${l.org}`),...D.noNext.map(l=>`${L('No next step','لا توجد خطوة تالية')}: ${l.org}`)].slice(0,8);
-    const asks=(N.ask||'').split('\n').map(x=>stripBullet(x.trim())).filter(Boolean);
-    const box=(x,title,items,dark,emptyT)=>{x=X(x,5.98);s.addShape(pptx.ShapeType.roundRect,{x,y:1.95,w:5.98,h:4.85,fill:{color:dark?PN:LI},line:{color:dark?PN:LI},rectRadius:0.12});
+    const att=[...D.overdue.map(l=>`${L('Overdue','متأخرة')}: ${l.org} — ${l.nextStep||''} (${l.nextDate}, ${l.owner||L('unassigned','غير مسند')})`),...D.stale.filter(l=>!D.overdue.includes(l)).map(l=>`${L('No update for 14+ days','دون تحديث لأكثر من 14 يوماً')}: ${l.org}`),...D.noNext.map(l=>`${L('No next step','لا توجد خطوة تالية')}: ${l.org}`),
+      ...blk.map(r=>{const e=ENG[r.engagementId||r.clientId];return `${L('Blocker','عائق')}: ${e?(aName(e)||eName(e))+' — ':''}${r.title||''}`})].slice(0,8);
+    const asks=[...decL.map(d=>`${d.clientName?d.clientName+': ':''}${d.title||''}${d.deadline?` (${L('by','قبل')} ${d.deadline})`:''}`),...(N.ask||'').split('\n').map(x=>stripBullet(x.trim())).filter(Boolean)].slice(0,8);
+    const box=(x,title,items,dark,emptyT)=>{x=X(x,5.98);s.addShape(pptx.ShapeType.roundRect,{x,y:1.95,w:5.98,h:4.85,fill:{color:dark?NV:TI},line:{color:dark?NV:TI},rectRadius:0.12});
       s.addImage({data:GS,x:x+0.3,y:2.2,w:0.7,h:0.05});
-      s.addText(title,T({x:x+0.3,y:2.32,w:5.4,h:0.5,fontSize:17,bold:true,fontFace:FB,color:dark?W:V}));
-      s.addText(items.length?pptBul(items):[{text:emptyT,options:{italic:true}}],T({x:x+0.3,y:2.9,w:5.4,h:3.7,fontSize:13,valign:'top',paraSpaceAfter:6,color:dark?'E6E1EE':INK}))};
+      s.addText(title,T({x:x+0.3,y:2.32,w:5.4,h:0.5,fontSize:17,bold:true,fontFace:FB,color:dark?W:M}));
+      s.addText(items.length?pptBul(items):[{text:emptyT,options:{italic:true}}],T({x:x+0.3,y:2.9,w:5.4,h:3.7,fontSize:12.5,valign:'top',paraSpaceAfter:6,color:dark?'E4E7F2':INK}))};
     box(0.6,L('Needs attention','يحتاج إلى اهتمام'),att,false,L('Nothing overdue or stalled.','لا يوجد ما هو متأخر أو متوقف.'));
     box(6.75,L('Decisions / support needed','القرارات / الدعم المطلوب'),asks,true,L('No decisions requested this period.','لا توجد قرارات مطلوبة في هذه الفترة.'));
 
-    // 8 Coming up
+    // 11 Coming up
     s=slide(L('Coming up','القادم'),L('Next steps due in the next 14 days, and deals expected to close in 60 days','الخطوات المستحقة خلال 14 يوماً، والصفقات المتوقع إغلاقها خلال 60 يوماً'));
     if(D.upcoming.length||D.closing.length){
       if(D.upcoming.length)tbl(s,[L('Date','التاريخ'),L('Client','العميل'),L('Next step','الخطوة التالية'),L('Owner','المسؤول')],D.upcoming.slice(0,6).map(l=>[l.nextDate,l.org||'',l.nextStep||'',l.owner||'—']),{colW:[1.4,3.0,5.93,1.8]});
-      if(D.closing.length){const y=D.upcoming.length?4.75:2.0;s.addText(L('Expected to close','المتوقع إغلاقها'),T({x:X(0.6,6),y:y-0.45,w:6,h:0.4,fontSize:14,bold:true,color:V}));
+      if(D.closing.length){const y=D.upcoming.length?4.75:2.0;s.addText(L('Expected to close','المتوقع إغلاقها'),T({x:X(0.6,6),y:y-0.45,w:6,h:0.4,fontSize:14,bold:true,color:M}));
         tbl(s,[L('Expected close','الإغلاق المتوقع'),L('Client','العميل'),L('Stage','المرحلة'),L('Value','القيمة')],D.closing.slice(0,4).map(l=>[l.closeDate,l.org||'',stageName(l.stage),leadVal(l)?sar(leadVal(l)):'—']),{y,colW:[1.8,4.3,3.43,2.6]})}}
     else empty(s,L('Nothing scheduled.','لا يوجد شيء مجدول.'));
 
-    // 9 Closing
+    // 12 Closing
     s=pptx.addSlide();n++;s.background={data:BG};
-    if(logoW)s.addImage({data:logoW,x:(13.33-2.6)/2,y:2.0,w:2.6,h:1.05,sizing:{type:'contain',w:2.6,h:1.05}});
+    if(logoW)s.addImage({data:logoW,x:(13.33-3.0)/2,y:2.0,w:3.0,h:0.84,sizing:{type:'contain',w:3.0,h:0.84}});
     s.addText(L('Thank you','شكراً لكم'),{x:0,y:3.35,w:13.33,h:0.9,fontSize:40,bold:true,fontFace:FB,color:W,align:'center'});
     s.addImage({data:GS,x:(13.33-1.6)/2,y:4.3,w:1.6,h:0.07});
-    s.addText(L('Full details in the Presales Hub','التفاصيل الكاملة في مركز ما قبل البيع'),{x:0,y:4.55,w:13.33,h:0.4,fontSize:15,color:'DCD6E6',align:'center',fontFace:F});
-    s.addText(location.origin+location.pathname,{x:0,y:4.95,w:13.33,h:0.4,fontSize:12,color:'D36BDB',align:'center',fontFace:F,hyperlink:{url:location.origin+location.pathname+'#exec'}});
+    s.addText(L('Full details in the Presales Hub','التفاصيل الكاملة في مركز ما قبل البيع'),{x:0,y:4.55,w:13.33,h:0.4,fontSize:15,color:'D9DCEB',align:'center',fontFace:F});
+    s.addText(location.origin+location.pathname,{x:0,y:4.95,w:13.33,h:0.4,fontSize:12,color:'F28AB0',align:'center',fontFace:F,hyperlink:{url:location.origin+location.pathname+'#exec'}});
 
     await pptx.writeFile({fileName:`IIH_Presales_Progress_${todayStr()}_${lang.toUpperCase()}.pptx`});
     toast(L('Deck downloaded','تم تنزيل العرض'));
