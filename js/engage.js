@@ -143,6 +143,8 @@ const healthPill=h=>`<span class="hp" style="--c:${HEALTH[h.s][2]}" title="${esc
 function accHealth(a){const es=accEngs(a.id).filter(isActive);if(!es.length)return null;const order=['blocked','atrisk','hold','ontrack','done'];return es.map(engHealth).sort((x,y)=>order.indexOf(x.s)-order.indexOf(y.s))[0]}
 
 /* ---------------- shell ---------------- */
+/* v5.4.0: Engagements has its own header tab and a page heading of its own */
+function engHead(){return `<div class="page-hd" style="margin-bottom:6px"><div><h1>${L('Engagements','الارتباطات')}</h1><p class="muted">${L('Every client engagement: health, actions and commitments, requirements, decisions, risks and blockers.','كل ارتباطات العملاء: الحالة والإجراءات والالتزامات والمتطلبات والقرارات والمخاطر والعوائق.')}</p></div></div>`}
 function vEng(){
   if(!['leadership','csuite','lead','pm','presales','viewer'].includes(realRole))return `<div class="card empty">🔒 ${L('No access','لا يوجد وصول')}</div>`;
   const cat=cur.cat==='overview'?'':cur.cat;
@@ -157,7 +159,7 @@ function vEng(){
   const on=k=>sub===k||(sub==='eng'&&k==='engs')||(sub==='commit'&&k==='actions')||(sub==='decs'&&k==='risks');
   const nav=`<div class="subnav">${items.map(([k,i,t])=>`<button class="${on(k)?'on':''}" onclick="go('eng','${k}')">${i} ${t}</button>`).join('')}</div>${isViewer()?`<div class="note-info small">${L('Read-only access: you can view everything here but not change it.','وصول للقراءة فقط: يمكنك الاطلاع على كل شيء دون تعديل.')}</div>`:''}`;
   const V={dash:engDash,accounts:engAccounts,acct:()=>accountView(cat),engs:engList,eng:()=>engagementView(cat),actions:()=>engSeg([['actions',L('Actions','الإجراءات')],['commit',L('Commitments','الالتزامات')]],'actions')+engActionsView(cat),commit:()=>engSeg([['actions',L('Actions','الإجراءات')],['commit',L('Commitments','الالتزامات')]],'commit')+commitView(),reqs:reqView,decs:()=>engSeg([['risks',L('Risks & blockers','المخاطر والعوائق')],['decs',L('Decisions','القرارات')]],'decs')+decView(cat),risks:()=>engSeg([['risks',L('Risks & blockers','المخاطر والعوائق')],['decs',L('Decisions','القرارات')]],'risks')+engRisksView(cat),stages:()=>{setTimeout(()=>isAdmin()?go('astages'):go('eng','dash'),0);return ''},audit:()=>{setTimeout(()=>isAdmin()?go('aaudit'):go('eng','dash'),0);return ''}}[sub]||engDash;
-  return (['accounts','acct','eng'].includes(sub)?(sub==='eng'&&isViewer()?`<div class="note-info small">${L('Read-only access','وصول للعرض فقط')}</div>`:''):clientsTabs('eng')+nav)+V();
+  return (['accounts','acct','eng'].includes(sub)?(sub==='eng'&&isViewer()?`<div class="note-info small">${L('Read-only access','وصول للعرض فقط')}</div>`:''):(sub==='engs'?'':engHead())+nav)+V();
 }
 const btnIf=(c,h)=>c?h:'';
 const ctaBar=()=>isOps()?`<div class="qa-bar"><button class="btn" onclick="activityForm()">＋ ${L('Add activity','إضافة نشاط')}</button><button class="btn" onclick="actionForm()">＋ ${L('Create action','إنشاء إجراء')}</button><button class="btn" onclick="riskForm()">＋ ${L('Register risk','تسجيل خطر')}</button><button class="btn" onclick="decisionForm()">＋ ${L('Record decision','تسجيل قرار')}</button><button class="btn" onclick="activityForm(null,null,true)">📅 ${L('Schedule follow-up','جدولة متابعة')}</button><button class="btn primary" onclick="engForm()">＋ ${L('New engagement','ارتباط جديد')}</button></div>`:'';
@@ -205,10 +207,12 @@ function engAccounts(){accView='np';
   return `<div class="page-hd"><div><h1>${L('Client accounts','حسابات العملاء')}</h1><p class="muted">${L('Clients we know but have not yet promoted to a lead. Promote them, or record why not. Once a client has a lead, it moves to Leads.','عملاء نعرفهم ولم نرقّهم بعد إلى فرصة. رقّهم أو سجّل سبب عدم الترقية. عندما يصبح للعميل فرصة ينتقل إلى الفرص.')}</p></div>${isOps()?`<button class="btn green" onclick="accForm()">＋ ${L('New account','حساب جديد')}</button>`:''}</div>${clientsTabs('accounts')}${accPromoteList()}`}
 function engList(){
   const hs=Object.fromEntries(Object.values(ENG).map(e=>[e.id,engHealth(e)]));
-  const list=Object.values(ENG).filter(e=>!ACF||hs[e.id].s===ACF).sort((a,b)=>(accName(a.accountId)+a.name).localeCompare(accName(b.accountId)+b.name));
+  const eProds=e=>{const l=typeof leadOfEng==='function'&&leadOfEng(e);return [...(e.products||[]),...((l&&l.products)||[])]},eText=e=>{const a=ACC[e.accountId];return [e.name,e.code,e.legacyCode,a&&a.name,e.pm&&e.pm.name,e.am&&e.am.name,...((a&&a.stakeholders)||[]).map(x=>x.name)].join(' ')};
+  const list=Object.values(ENG).filter(e=>(!ACF||hs[e.id].s===ACF)&&cfHit('eng',eText(e),eProds(e))).sort((a,b)=>(accName(a.accountId)+a.name).localeCompare(accName(b.accountId)+b.name));
   return `<div class="page-hd"><div><h1>${L('Engagements','الارتباطات')}</h1><p class="muted">${L('Each initiative with a client — its own stage, health, team and records.','كل مبادرة مع عميل — لها مرحلتها وحالتها وفريقها وسجلاتها.')}</p></div>${btnIf(isOps(),`<button class="btn primary" onclick="engForm()">＋ ${L('New engagement','ارتباط جديد')}</button>`)}</div>
   <div class="chips">${[['',L('All','الكل')],...Object.entries(HEALTH).map(([k,v])=>[k,L(v[0],v[1])])].map(([k,t])=>`<button class="${ACF===k?'on':''}" onclick="ACF='${k}';render()">${t} <span class="n">${k?Object.values(ENG).filter(e=>hs[e.id].s===k).length:Object.keys(ENG).length}</span></button>`).join('')}</div>
-  <div class="card" style="padding:0;overflow:auto">${engTable(list,hs)}</div>`;
+  ${cfBar('eng',L('Search client, engagement, contact or PM…','ابحث عن عميل أو ارتباط أو جهة اتصال أو مدير مشروع…'))}
+  ${list.length?`<div class="card" style="padding:0;overflow:auto">${engTable(list,hs)}</div>`:`<div class="card empty">${L('No engagements match these filters.','لا توجد ارتباطات تطابق هذه التصفية.')}</div>`}`;
 }
 function accForm(id){
   const a=id?clone(ACC[id]):{...accBlank(),id:eid('C'),createdAt:nowIso(),createdBy:ME.id};window._af2={a,isNew:!id};
@@ -246,7 +250,7 @@ function accountView(arg){
   const right=`${ld?recRel(L('LEAD','الفرصة'),'',[`<div class="rel-r" style="cursor:pointer" onclick="go('lead','${ld.id}')"><b>${esc(ld.org)}</b><span>${esc(stageName(ld.stage))}</span></div>`]):''}
    ${recRel(L('ENGAGEMENTS','الارتباطات'),`go('eng','acct','${a.id}~engs')`,es.slice(0,5).map(e=>`<div class="rel-r" style="cursor:pointer" onclick="go('eng','eng','${e.id}')"><b>${esc(e.name||e.code)}</b><span>${healthDot(engHealth(e))}</span></div>`))}
    ${recRel(L('STAKEHOLDERS','أصحاب العلاقة'),`go('eng','acct','${a.id}~people')`,(a.stakeholders||[]).slice(0,5).map(p=>`<div class="rel-r"><b>${esc(p.name||'—')}</b><span>${esc(p.role||p.title||'')}</span></div>`))}`;
-  const pr=accPromoted(a);return `${clientsTabs(pr?'eng':'accounts')}${crumbs([[L('Clients','العملاء'),pr?"go('eng','dash')":"go('eng','accounts')"],pr?[L('Client engagements','ارتباطات العملاء'),"go('eng','dash')"]:[L('Client accounts','حسابات العملاء'),"go('eng','accounts')"],[a.name]])}
+  const pr=accPromoted(a)&&typeof canLeads==='function'&&canLeads();return `${clientsTabs(pr?'leads':'accounts')}${crumbs([[L('Clients','العملاء'),pr?"go('leads')":"go('eng','accounts')"],pr?[L('Leads','الفرص'),"go('leads')"]:[L('Client accounts','حسابات العملاء'),"go('eng','accounts')"],[a.name]])}
   ${recShell(left,tabs.map(([k,n])=>[k,n,`go('eng','acct','${a.id}~${k}')`]),tab,[],'',body,right)}`;
 }
 function engCards(es){return es.length?`<div class="grid g2">${es.map(e=>{const h=engHealth(e),rr=reqReadiness(e.id),na=nextAction(e.id);return `<div class="card eng-card" onclick="go('eng','eng','${e.id}')"><div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><div><div class="small muted">${esc(e.code||'')}</div><b>${esc(e.name||L('Untitled engagement','ارتباط بلا عنوان'))}</b></div>${healthPill(h)}</div>
@@ -312,7 +316,7 @@ function engagementView(arg){
    ${lead?recRel(L('COMMERCIAL LEAD','الفرصة التجارية'),'',[`<div class="rel-r" style="cursor:pointer" onclick="go('lead','${lead.id}')"><b>${esc(lead.org)}</b><span>${esc(typeof stageName==='function'?stageName(lead.stage):lead.stage)}</span></div>`]):''}
    ${recRel(L('OPEN ACTIONS','الإجراءات المفتوحة'),`go('eng','eng','${e.id}~actions')`,oa.filter(openA).sort(sortActions).slice(0,4).map(x=>`<div class="rel-r" style="cursor:pointer" onclick="actionView('${x.id}')"><b>${esc(x.title)}</b><span class="${isOverdue(x)?'late':''}">${esc(x.due||'')}</span></div>`))}
    ${recRel(L('OPEN RISKS','المخاطر المفتوحة'),`go('eng','eng','${e.id}~risks')`,rs.filter(openR).slice(0,4).map(r=>`<div class="rel-r" style="cursor:pointer" onclick="riskForm('${r.id}')"><b>${esc(r.title)}</b><span>${esc(lbl(PRIO,r.impact)||'')}</span></div>`))}`;
-  return `${clientsTabs('eng')}${crumbs([[L('Clients','العملاء'),"go('eng','dash')"],[L('Client engagements','ارتباطات العملاء'),"go('eng','engs')"],...(a?[[a.name,`go('eng','acct','${a.id}')`]]:[]),[e.name||e.code||'']])}
+  return `${crumbs([[L('Engagements','الارتباطات'),"go('eng','dash')"],[L('All engagements','كل الارتباطات'),"ACF='';go('eng','engs')"],...(a?[[a.name,`go('eng','acct','${a.id}')`]]:[]),[e.name||e.code||'']])}
   ${journeyBar(e,lead||leadOfEng(e),ed)}
   ${recShell(left,Object.keys(G).map(g=>[g,gName[g]+gCnt(g),`go('eng','eng','${e.id}~${engSubMem[e.id+g]||G[g][0]}')`]),grp,G[grp].length>1?G[grp].map(k=>[k,tn[k],`engSubMem['${e.id}${grp}']='${k}';go('eng','eng','${e.id}~${k}')`]):[],tab,body(e),right)}`;
 }

@@ -3,8 +3,9 @@
    Everything else counts up under that code:
      client CL-<code> · lead LD-<code>-01 · engagement EN-<code>-01 · partner PT-<code> · partner deal PT-<code>-D01
      action / follow-up <code>-A001 · activity <code>-M001 · risk <code>-R001 · decision <code>-D001 · requirement <code>-Q001
-   Records created before 5.3.0 keep their stored IDs and codes. A record whose client has no code yet falls back to the
-   older format, so nothing is ever left without an ID. */
+   A record whose client has no code yet falls back to the older format, so nothing is ever left without an ID.
+   v5.4.0: existing records get readable codes too (recodePlan / recodeApply). The database document IDs never change;
+   only the visible code does, and the old code is kept as legacyCode so a search for it still finds the record. */
 const ID_STOP=new Set(['al','el','the','of','and','for','co','company','ltd','llc','group','inc','est']);
 const codeOk=c=>/^[A-Z][A-Z0-9]{1,7}$/.test(String(c||''));
 function codeSuggest(name){
@@ -48,3 +49,28 @@ const engCodeFor=code=>seqNext('EN-'+code+'-',engCodes(),2);
 /* client code field used on the lead and account forms */
 function codeField(val,ed,oninput,hint){return `<div class="field"><label>${L('Client code','رمز العميل')} <span class="small muted">${L('used in every ID, e.g. LD-','يُستخدم في كل المعرّفات، مثل LD-')}${esc(val||'CODE')}-01</span></label>
   ${ed?`<input class="txt" dir="ltr" maxlength="8" value="${esc(val||'')}" style="text-transform:uppercase;max-width:200px" oninput="${oninput}">${hint?`<small class="muted">${hint}</small>`:''}`:`<div class="ro"><b>${esc(val||'—')}</b></div>`}</div>`}
+
+/* ---- v5.4.0: readable codes for records created before 5.3.0 ----
+   recodePlan({accountId:'AFA',...}) works out every old → new code, oldest record first, without writing anything.
+   recodeApply(plan) writes them (Leadership only): a full backup goes to the audit trail first, then one audit entry
+   lists every change. Document IDs are untouched. */
+function recodePlan(map){const rows=[],ts=x=>String(x.createdAt||x.at||x.d||x.updatedAt||'');
+  const byAcc=accId=>Object.values(ENG).filter(e=>e.accountId===accId).sort((a,b)=>ts(a).localeCompare(ts(b)));
+  Object.entries(map).forEach(([accId,code])=>{const a=ACC[accId];if(!a||!codeOk(code))return;code=code.toUpperCase();
+    if(a.code!==code)rows.push({col:'accounts',id:accId,label:a.name,old:a.code?'CL-'+a.code:'—',now:'CL-'+code,set:{code}});
+    const es=byAcc(accId),ls=LEADS.filter(l=>es.some(e=>e.id===l.id)||l.id===a.leadId).sort((x,y)=>ts(x).localeCompare(ts(y)));
+    ls.forEach((l,i)=>{const c='LD-'+code+'-'+pad(i+1,2);if(l.code!==c||l.clientCode!==code)rows.push({col:'leads',id:l.id,label:l.org||'',old:l.code||l.id,now:c,set:{code:c,clientCode:code,legacyCode:l.code||l.id}})});
+    es.forEach((e,i)=>{const c='EN-'+code+'-'+pad(i+1,2);if(e.code!==c)rows.push({col:'engagements',id:e.id,label:e.name||'',old:e.code||e.id,now:c,set:{code:c,legacyCode:e.code||''}})});
+    const eIds=new Set(es.map(e=>e.id));
+    [['actions','A',typeof ACTIONS!=='undefined'?ACTIONS:[]],['risks','R',typeof RISKS!=='undefined'?RISKS:[]],['decisions','D',typeof DECS!=='undefined'?DECS:[]],['requirements','Q',typeof REQS!=='undefined'?REQS:[]]].forEach(([col,k,arr])=>{
+      arr.filter(x=>eIds.has(x.engagementId||x.clientId)||(x.engagements||[]).some(id=>eIds.has(id))).sort((x,y)=>ts(x).localeCompare(ts(y))).forEach((x,i)=>{const c=code+'-'+k+pad(i+1,3);
+        if(x.code!==c)rows.push({col,id:x.id,label:x.title||'',old:x.code||x.id,now:c,set:{code:c,legacyCode:x.code||''}})})})});
+  return rows}
+async function recodeApply(rows){if(!isAdmin())throw new Error('Leadership only');if(!rows.length)return 0;
+  const snap={};for(const r of rows){const d=await DB.collection(r.col).doc(r.id).get();snap[r.col+'/'+r.id]=d.exists?d.data():null}
+  const bk=await DB.collection('audit').add({at:nowIso(),byUid:ME.id,byName:myName(),entity:'backup',entityId:'recode-v5.4.0',accountId:'',engagementId:'',summary:'Backup before readable-ID update (v5.4.0)',snapshot:JSON.stringify(snap),changes:[]});
+  let n=0;for(const r of rows){const ref=DB.collection(r.col).doc(r.id),d=snap[r.col+'/'+r.id];if(!d)continue;
+    if(['accounts','engagements','leads'].includes(r.col)){const body=JSON.parse(d.json||'{}');Object.assign(body,r.set);await ref.update({json:JSON.stringify(body),updatedAt:nowIso(),updatedBy:ME.id})}
+    else{await ref.update({...r.set,updatedAt:nowIso(),updatedBy:ME.id})}n++}
+  await DB.collection('audit').add({at:nowIso(),byUid:ME.id,byName:myName(),entity:'recode',entityId:'recode-v5.4.0',accountId:'',engagementId:'',summary:`Readable IDs given to ${n} existing records (backup ${bk.id})`,changes:rows.map(r=>({f:r.col+'/'+r.id,prev:String(r.old),next:String(r.now)}))});
+  return n}

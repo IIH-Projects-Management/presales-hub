@@ -16,7 +16,8 @@ function leadStageSince(l){const s=(typeof STAGES!=='undefined'?STAGES:[]).find(
   return hit||(l.createdAt||'').slice(0,10)}
 const leadDays=l=>daysSince(leadStageSince(l));
 /* an account is promoted once it has a lead or an engagement */
-const accPromoted=a=>!!(a.leadId||(typeof accEngs==='function'&&accEngs(a.id).length));
+/* v5.4.0: promotion means a lead, and only a lead. An account with engagements but no lead is still a client account. */
+const accPromoted=a=>!!(a&&(a.leadId||(typeof LEADS!=='undefined'&&LEADS.some(l=>('A'+l.id)===a.id||(typeof ENG!=='undefined'&&ENG[l.id]&&ENG[l.id].accountId===a.id)))));
 const accDays=a=>daysSince((a.createdAt||'').slice(0,10));
 const NP_REASONS=[['budget','No budget','لا توجد ميزانية'],['fit','Not a fit for our products','لا يناسب منتجاتنا'],['noresp','No response','لا يوجد رد'],['timing','Not the right time','التوقيت غير مناسب'],['competitor','Chose another provider','اختار مزوداً آخر'],['other','Other','أخرى']];
 const npName=k=>{const r=NP_REASONS.find(x=>x[0]===k);return r?L(r[1],r[2]):k||''};
@@ -52,9 +53,13 @@ function pipelineBoard(list){
      <div class="bcol-b">${items.join('')||`<p class="small muted" style="text-align:center;margin:14px 0">${L('Nothing here','لا شيء هنا')}</p>`}</div></section>`}).join('')}</div>`}
 
 /* ---- Client accounts not yet promoted to a lead ---- */
-function accPromoteList(){const list=Object.values(ACC).filter(a=>!accPromoted(a)).sort((a,b)=>(!!a.notPromoted-!!b.notPromoted)||((accDays(b)||0)-(accDays(a)||0)));
-  if(!list.length)return `<div class="empty">${L('Every client account has been promoted to a lead or engagement.','رُقّيت كل حسابات العملاء إلى فرصة أو ارتباط.')}</div>`;
-  return `${tLegend()}<div class="grid g3">${list.map(a=>{const np=a.notPromoted,d=accDays(a),lv=np?'grey':tLevel('account',d);
+function accPromoteList(){const all=Object.values(ACC).filter(a=>!accPromoted(a));
+  const aProds=a=>[...(a.products||[]),...(typeof accEngs==='function'?accEngs(a.id):[]).flatMap(e=>e.products||[])],aText=a=>[a.name,a.code,a.sector,a.city,...(a.stakeholders||[]).map(x=>[x.name,x.email,x.position].join(' '))].join(' ');
+  const bar=all.length?cfBar('accounts',L('Search client or contact…','ابحث عن عميل أو جهة اتصال…')):'';
+  const list=all.filter(a=>cfHit('accounts',aText(a),aProds(a))).sort((a,b)=>(!!a.notPromoted-!!b.notPromoted)||((accDays(b)||0)-(accDays(a)||0)));
+  if(!all.length)return `<div class="empty">${L('Clients not yet promoted to a lead appear here. None are waiting right now.','يظهر هنا العملاء الذين لم يُرقَّوا بعد إلى فرصة. لا يوجد أي عميل بانتظار الترقية حالياً.')}</div>`;
+  if(!list.length)return `${bar}<div class="card empty">${L('No client accounts match these filters.','لا توجد حسابات عملاء تطابق هذه التصفية.')}</div>`;
+  return `${bar}${tLegend()}<div class="grid g3">${list.map(a=>{const np=a.notPromoted,d=accDays(a),lv=np?'grey':tLevel('account',d);
     return `<div class="card acc-np t-${lv}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><a class="lk" href="javascript:go('eng','acct','${a.id}')"><b>${esc(a.name)}</b></a><div class="small muted">${esc([a.sector,a.city].filter(Boolean).join(' · '))}</div></div>
       ${np?tBadge('grey',L('Not promoted','لم يُرقَّ')):tBadge(lv,`${d==null?'—':d}${L('d in pipeline',' يوم في المسار')}`)}</div>
      ${(a.stakeholders||[]).length?`<div class="small" style="margin-top:8px">${L('Contacts','جهات الاتصال')}: ${esc((a.stakeholders||[]).slice(0,3).map(s=>s.name).join(', '))}</div>`:''}

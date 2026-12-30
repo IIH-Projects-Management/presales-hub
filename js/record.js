@@ -4,10 +4,16 @@
    records). Every tab keeps the content it had; the nine lead tabs are grouped into five with sub-tabs. */
 
 /* ---- Clients section tabs ---- */
+/* v5.4.0: one search box and product filter, at the right of the page, on Client accounts, Leads and Engagements */
+let CFQ={accounts:{q:'',product:''},eng:{q:'',product:''}};
+function cfBar(key,ph){const f=CFQ[key];return `<div class="filters cfbar"><input class="txt" aria-label="${L('Search','بحث')}" placeholder="${ph}" value="${esc(f.q)}" oninput="CFQ['${key}'].q=this.value;clearTimeout(window._cf);window._cf=setTimeout(()=>{render();const i=document.querySelector('.cfbar input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250)">
+   <select class="txt" aria-label="${L('Product','المنتج')}" onchange="CFQ['${key}'].product=this.value;render()"><option value="">${L('All products','كل المنتجات')}</option>${PRODUCTS.map(p=>`<option value="${p.id}" ${f.product===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select>
+   ${f.q||f.product?`<button class="btn" onclick="CFQ['${key}']={q:'',product:''};render()">${L('Clear filters','مسح التصفية')}</button>`:''}</div>`}
+const cfHit=(key,text,prods)=>{const f=CFQ[key],q=f.q.trim().toLowerCase();return (!q||String(text||'').toLowerCase().includes(q))&&(!f.product||(prods||[]).includes(f.product))};
 function clientsTabs(active){const t=[];
   if(typeof canOps==='function'&&canOps())t.push(['accounts',L('Client accounts','حسابات العملاء'),Object.values(typeof ACC!=='undefined'?ACC:{}).filter(a=>!accPromoted(a)&&!a.notPromoted).length,"accView='np';go('eng','accounts')"]);
   if(typeof canLeads==='function'&&canLeads())t.push(['leads',L('Leads','الفرص'),(typeof LEADS!=='undefined'?LEADS:[]).filter(leadOpen).length,"go('leads')"]);
-  if(typeof canOps==='function'&&canOps())t.push(['eng',L('Client engagements','ارتباطات العملاء'),Object.values(typeof ENG!=='undefined'?ENG:{}).filter(e=>(e.outcome||'active')==='active').length,"go('eng','dash')"]);
+  /* v5.4.0: Client engagements moved to its own header tab, Engagements */
   if(t.length<2)return '';
   return `<nav class="sectabs" aria-label="${L('Clients sections','أقسام العملاء')}">${t.map(([k,n,c,js])=>`<button type="button" class="${k===active?'on':''}" ${k===active?'aria-current="page"':''} onclick="${js}">${n} <span class="n">${c}</span></button>`).join('')}</nav>`}
 function crumbs(items){return `<nav class="crumbs" aria-label="${L('You are here','أنت هنا')}">${items.map(([t,js],i)=>i<items.length-1?`<a href="javascript:${js}">${t}</a><span aria-hidden="true">›</span>`:`<b>${t}</b>`).join('')}</nav>`}
@@ -67,7 +73,7 @@ function leadSide(l,ed){const ini=(l.org||'?').split(/\s+/).map(w=>w[0]).join(''
     ${isNew()?'':`<div class="qbs">${q(L('Note','ملاحظة'),'M4 4h16v12H8l-4 4z',"leadGo('activity')")}${q(L('Meeting','اجتماع'),'M4 6h16v14H4zM4 10h16M9 3v5M15 3v5',"leadGo('prep')")}${q(L('Next step','الخطوة التالية'),'M4 12l5 5L20 6',"leadGo('overview')")}${c&&c.email?q(L('E-mail','بريد'),'M3 6h18v12H3zM3 7l9 7 9-7',`location.href='mailto:${esc(c.email)}'`):''}</div>`}
     ${ed&&!isNew()?`<button class="btn sm" style="margin-top:10px" onclick="delLead()">🗑 ${L('Delete','حذف')}</button>`:''}</div>
    <div class="card rec-keys"><p class="rk-h">${L('KEY INFORMATION','المعلومات الأساسية')}</p>
-    ${[[L('Owner','المسؤول'),esc(l.owner||'—')],[L('Source','المصدر'),src[1]?esc(L(src[1],src[2])):'—'],[L('Client code','رمز العميل'),esc(typeof leadCodeOf==='function'&&leadCodeOf(l)||'—')],[L('Route','المسار'),l.partner&&l.partner.id?'🤝 '+esc(l.partner.name||''):L('Direct','مباشر')],[L('Value','القيمة'),leadHasVal(l)?sar(leadVal(l)):L('Not set','غير محددة')],[L('Win chance','احتمالية الفوز'),leadProb(l)+'%'],
+    ${[[L('Owner','المسؤول'),esc(l.owner||'—')],[L('Source','المصدر'),src[1]?esc(L(src[1],src[2])):'—'],[L('Lead ID','معرّف الفرصة'),esc(l.code||(/^LD-/.test(l.id)?l.id:'')||'—')],[L('Client code','رمز العميل'),esc(typeof leadCodeOf==='function'&&leadCodeOf(l)||'—')],[L('Route','المسار'),l.partner&&l.partner.id?'🤝 '+esc(l.partner.name||''):L('Direct','مباشر')],[L('Value','القيمة'),leadHasVal(l)?sar(leadVal(l)):L('Not set','غير محددة')],[L('Win chance','احتمالية الفوز'),leadProb(l)+'%'],
       [L('Next step','الخطوة التالية'),esc(n.nextStep||'—')],[L('Due','الاستحقاق'),n.nextDate?`<span class="${n.nextDate<todayStr()&&!['won','lost'].includes(l.stage)?'late':''}">${esc(n.nextDate)}</span>`:'—'],[L('Updated','آخر تحديث'),esc((l.updatedAt||'').slice(0,10)||'—')]]
       .map(([t,v])=>`<div class="rk"><span>${t}</span><b>${v}</b></div>`).join('')}</div>`}
 function leadRelated(l){const e=typeof ENG!=='undefined'&&ENG[l.id],a=e&&typeof ACC!=='undefined'&&ACC[e.accountId],ops=typeof canReadOps==='function'&&canReadOps();

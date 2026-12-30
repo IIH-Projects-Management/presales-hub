@@ -4,11 +4,14 @@ const GUIDE_CHAPTERS=[[0,'Introduction','المقدمة'],[6,'Product knowledge 
 function guideSeek(t){const v=document.getElementById('gvid');if(v){v.currentTime=t;v.play().catch(()=>{});v.scrollIntoView({behavior:'smooth',block:'center'})}}
 /* v5.3.0: the guide opens on tabs instead of one long page */
 let GUIDE_TAB='start';
-const GUIDE_TABS=()=>[['start',L('Start here','ابدأ من هنا'),['g-help']],['how',L('How it works','آلية العمل'),['g-why','g-flow','g-video']],['roles',L('Who does what','من يفعل ماذا'),['g-roles','g-rules']],['life',L('Stages & health','المراحل والحالة'),['g-stages','g-health']],['tech',L('Set-up & dependencies','الإعداد والاعتماديات'),['g-deps','g-tech']]];
+const GUIDE_TABS=()=>[['start',L('Start here','ابدأ من هنا'),['g-help']],['how',L('How it works','آلية العمل'),['g-why','g-flow','g-video']],['roles',L('Who does what','من يفعل ماذا'),['g-roles','g-rules']],['life',L('Stages & health','المراحل والحالة'),['g-stages','g-health']],...(typeof isAdmin==='function'&&isAdmin()?[['tech',L('Set-up & dependencies','الإعداد والاعتماديات'),['g-deps','g-tech']]]:[])]; /* v5.4.0: Set-up & dependencies is for admins only */
 function vGuide(){
   if(typeof HELP_ART!=='undefined'&&HELP_ART){const a=HELP_ARTS.find(x=>x.id===HELP_ART);if(a)return helpArticle(a);HELP_ART=null}
   const T=GUIDE_TABS(),cur_=T.find(t=>t[0]===GUIDE_TAB)||T[0],hide=T.filter(t=>t!==cur_).flatMap(t=>t[2]);
+  if(GUIDE_TAB==='tech'&&!T.some(t=>t[0]==='tech'))GUIDE_TAB='start';
   let h=vGuideAll();
+  /* v5.4.0: for non-admins the set-up and dependencies sections are not rendered at all */
+  if(!(typeof isAdmin==='function'&&isAdmin())){const cut=(html,id)=>{const st=html.indexOf(`<div class="card" id="${id}"`)>=0?html.indexOf(`<div class="card" id="${id}"`):html.indexOf(`<div id="${id}"`);if(st<0)return html;let d=0,i=st;const re=/<div\b|<\/div>/g;re.lastIndex=st;let m;while((m=re.exec(html))){d+=m[0]==='</div>'?-1:1;if(d===0){i=re.lastIndex;break}}return html.slice(0,st)+html.slice(i)};h=cut(cut(h,'g-deps'),'g-tech');h=h.replace(/<h2 class="g-techh"[\s\S]*?<\/h2>/,'')}
   const bar=`<nav class="sectabs gtabs" aria-label="${L('Platform guide sections','أقسام دليل المنصة')}">${T.map(([k,n])=>`<button type="button" class="${k===cur_[0]?'on':''}" ${k===cur_[0]?'aria-current="page"':''} onclick="GUIDE_TAB='${k}';render();scrollTo(0,0)">${n}</button>`).join('')}</nav>`;
   h=h.replace(/<div class="chips">[\s\S]*?<\/div>/,'');
   const i=h.indexOf('<div class="card" id="g-help"');h=i>=0?h.slice(0,i)+bar+h.slice(i):bar+h;
