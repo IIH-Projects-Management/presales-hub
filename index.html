@@ -710,6 +710,23 @@ button.pb-t:hover{border-color:#8A96D6;background:#F9F9FC}.pb-lib{cursor:default
 .bc-nx{display:block;color:#5A6472}
 .bci-s{border-top:1px solid var(--line);padding:10px 0}.bci-s h4{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 6px;font-size:14px}.bci-s h4 small{font-weight:400;color:var(--muted)}
 .bci-s p{margin:0 0 6px}.bci-s ul{margin:4px 0 6px;padding-inline-start:20px}
+/* v5.6.1 hints: what an activity is and what an action is, in small text under the button and at the top of the form */
+.btn.bh{display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:start;line-height:1.25;padding-top:6px;padding-bottom:6px;white-space:nowrap}
+@media(max-width:700px){.btn.bh{white-space:normal}}
+.btn.bh .bhint{font-size:11px;font-weight:400;opacity:.78;letter-spacing:0}
+@media(max-width:700px){#modal .grid.g3>.field{grid-column:1/-1!important}}
+.fhint{margin:0 0 12px;padding:8px 12px;border-radius:10px;background:var(--soft);font-size:12.5px;color:var(--muted)}
+/* v5.6.1 engagement dashboard: larger key-figure boxes fill the page */
+.kbig-g{gap:14px}
+.kbtn.kbig{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:178px;padding:18px 18px 14px;text-align:start;transition:box-shadow .2s ease,transform .2s ease}
+.kbtn.kbig .kb-t{font-size:14px;font-weight:600;color:var(--navy)}
+.kbtn.kbig b{font-size:44px;line-height:1.05;color:var(--kc,#DA1A5D)}
+.kbtn.kbig .kb-s{font-size:12.5px;color:var(--muted);line-height:1.35}
+.kbtn.kbig .kb-go{margin-top:auto;font-size:12px;font-weight:600;color:var(--kc,#DA1A5D);opacity:.75}
+.kbtn.kbig:hover{box-shadow:0 10px 24px -12px color-mix(in srgb,var(--kc) 55%,transparent);transform:translateY(-2px)}.kbtn.kbig:hover .kb-go{opacity:1}
+@media(max-width:1100px){.kbtn.kbig{min-height:150px}.kbtn.kbig b{font-size:36px}}
+@media(max-width:700px){.kbtn.kbig{min-height:0}.kbtn.kbig b{font-size:30px}}
+@media(prefers-reduced-motion:reduce){.kbtn.kbig{transition:none}.kbtn.kbig:hover{transform:none}}
 /* v5.4.0 header: Portal settings is a gear beside the avatar; the gear and avatar always stay on the top line */
 .gearbox{display:flex;align-items:stretch;flex:0 0 auto}
 .gearbox .mt.gear-b{width:44px;padding:0;justify-content:center;color:#CACEE0}
@@ -802,32 +819,32 @@ button.pb-t:hover{border-color:#8A96D6;background:#F9F9FC}.pb-lib{cursor:default
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="js/firebase-config.js?v=5.6.0" charset="utf-8"></script>
-<script src="js/catalog.js?v=5.6.0" charset="utf-8"></script>
-<script src="js/docgen.js?v=5.6.0" charset="utf-8"></script>
-<script src="js/leads.js?v=5.6.0" charset="utf-8"></script>
-<script src="js/opps.js?v=5.6.0" charset="utf-8"></script>
-<script src="js/discovery.js?v=5.6.0" charset="utf-8"></script>
-<script src="js/leadership.js?v=5.6.0" charset="utf-8"></script>
-<script src="js/engage.js?v=5.6.0" charset="utf-8"></script>
-<script src="js/ids.js?v=5.6.0" charset="utf-8"></script>
-<script src="js/engage-reg.js?v=5.6.0" charset="utf-8"></script>
-<script src="js/engage-mig.js?v=5.6.0" charset="utf-8"></script>
-<script src="js/prodedit.js?v=5.6.0" charset="utf-8"></script>
-<script src="js/help.js?v=5.6.0" charset="utf-8"></script>
-<script src="js/guide.js?v=5.6.0" charset="utf-8"></script>
-<script src="js/admin.js?v=5.6.0" charset="utf-8"></script>
-<script src="js/pipeline.js?v=5.6.0" charset="utf-8"></script>
-<script src="js/record.js?v=5.6.0" charset="utf-8"></script>
-<script src="js/journey.js?v=5.6.0" charset="utf-8"></script>
-<script src="js/playbook.js?v=5.6.0" charset="utf-8"></script>
-<script src="js/kscore.js?v=5.6.0" charset="utf-8"></script>
-<script src="js/partners.js?v=5.6.0" charset="utf-8"></script>
-<script src="js/contacts.js?v=5.6.0" charset="utf-8"></script>
-<script src="js/updates.js?v=5.6.0" charset="utf-8"></script>
-<script src="js/app.js?v=5.6.0" charset="utf-8"></script>
-<script src="js/home.js?v=5.6.0" charset="utf-8"></script>
-<script src="js/richtext.js?v=5.6.0" charset="utf-8"></script>
-<script src="js/boot.js?v=5.6.0" charset="utf-8"></script>
+<script src="js/firebase-config.js?v=5.6.1" charset="utf-8"></script>
+<script src="js/catalog.js?v=5.6.1" charset="utf-8"></script>
+<script src="js/docgen.js?v=5.6.1" charset="utf-8"></script>
+<script src="js/leads.js?v=5.6.1" charset="utf-8"></script>
+<script src="js/opps.js?v=5.6.1" charset="utf-8"></script>
+<script src="js/discovery.js?v=5.6.1" charset="utf-8"></script>
+<script src="js/leadership.js?v=5.6.1" charset="utf-8"></script>
+<script src="js/engage.js?v=5.6.1" charset="utf-8"></script>
+<script src="js/ids.js?v=5.6.1" charset="utf-8"></script>
+<script src="js/engage-reg.js?v=5.6.1" charset="utf-8"></script>
+<script src="js/engage-mig.js?v=5.6.1" charset="utf-8"></script>
+<script src="js/prodedit.js?v=5.6.1" charset="utf-8"></script>
+<script src="js/help.js?v=5.6.1" charset="utf-8"></script>
+<script src="js/guide.js?v=5.6.1" charset="utf-8"></script>
+<script src="js/admin.js?v=5.6.1" charset="utf-8"></script>
+<script src="js/pipeline.js?v=5.6.1" charset="utf-8"></script>
+<script src="js/record.js?v=5.6.1" charset="utf-8"></script>
+<script src="js/journey.js?v=5.6.1" charset="utf-8"></script>
+<script src="js/playbook.js?v=5.6.1" charset="utf-8"></script>
+<script src="js/kscore.js?v=5.6.1" charset="utf-8"></script>
+<script src="js/partners.js?v=5.6.1" charset="utf-8"></script>
+<script src="js/contacts.js?v=5.6.1" charset="utf-8"></script>
+<script src="js/updates.js?v=5.6.1" charset="utf-8"></script>
+<script src="js/app.js?v=5.6.1" charset="utf-8"></script>
+<script src="js/home.js?v=5.6.1" charset="utf-8"></script>
+<script src="js/richtext.js?v=5.6.1" charset="utf-8"></script>
+<script src="js/boot.js?v=5.6.1" charset="utf-8"></script>
 </body>
 </html>

@@ -47,7 +47,7 @@ async function updSave(){const k=$('#up_t').value,x=$('#up_x').value.trim(),kind
   if(window._updRec)window._updRec.stop();const [ty,id]=k.split(':'),t=updTargets().find(z=>z.k===k);
   const doc={targetType:ty==='lead'?'lead':'account',targetId:id,targetName:t?t.label:'',engagementId:($('#up_e')||{}).value||'',kind,date:$('#up_d').value||todayStr(),text:x.slice(0,60000),lang:$('#up_lang').value,status:'queued',byUid:ME.id,byName:myName(),createdAt:nowIso()};
   try{await DB.collection('updates').add(doc);closeModal();toast(L('Update submitted. It will be reviewed with the next run.','أُرسل التحديث. ستتم مراجعته في الدورة القادمة.'))}catch(e){toast(L('Could not submit: ','تعذر الإرسال: ')+(e.code||e.message))}}
-const UPD_TYPES={action:['Action','إجراء'],commitment:['Commitment','التزام'],requirement:['Requirement','متطلب'],decision:['Decision','قرار'],risk:['Risk','خطر'],blocker:['Blocker','عائق'],leadnote:['Lead note','ملاحظة على الفرصة']};
+const UPD_TYPES={action:['Action','إجراء'],commitment:['Action','إجراء'],requirement:['Requirement','متطلب'],decision:['Decision','قرار'],risk:['Risk','خطر'],blocker:['Blocker','عائق'],leadnote:['Lead note','ملاحظة على الفرصة']};
 function updProp(u){try{return JSON.parse(u.proposal||'{}')}catch(e){return {}}}
 function vUpdates(){if(!(canReviewUpd()||canSubmitUpd()))return `<div class="empty">${L('Updates are not part of your access level.','التحديثات ليست ضمن مستوى وصولك.')}</div>`;
   const mine=UPDATES,q=mine.filter(u=>u.status==='queued'),p=mine.filter(u=>u.status==='proposed'),d=mine.filter(u=>['done','rejected'].includes(u.status)).slice(0,20);
@@ -66,7 +66,7 @@ async function regCreate(col,kind,prefix,f){const e=ENG[f.engagementId],t=nowIso
 async function updApprove(uid){const u=UPDATES.find(x=>x.id===uid);if(!u)return;const P=updProp(u),its=P.items||[],pick=[...document.querySelectorAll(`input[data-u="${uid}"]`)].filter(x=>x.checked).map(x=>its[+x.dataset.i]).filter(Boolean);
   const eid=u.engagementId||(u.targetType==='lead'?((LEADS.find(l=>l.id===u.targetId)&&engOfLead(LEADS.find(l=>l.id===u.targetId)))||{}).id:'')||'';const out=[];
   try{for(const it of pick){const base={title:it.title,description:it.description||'',engagementId:eid,ownerName:it.ownerName||''};
-      if(['action','commitment'].includes(it.type)){if(!eid){out.push('—');continue}const id=await actionCreate({...base,due:it.due||'',team:it.team||'presales',priority:it.priority||'medium',commitment:it.type==='commitment',source:'update',origin:'update:'+uid});out.push(id)}
+      if(['action','commitment'].includes(it.type)){if(!eid){out.push('—');continue}const id=await actionCreate({...base,due:it.due||'',team:it.team||'presales',priority:it.priority||'medium',commitment:false,source:'update',origin:'update:'+uid});out.push(id)}
       else if(it.type==='requirement'&&eid)out.push(await regCreate('requirements','Q','REQ',{...base,category:it.category||'functional',status:'open'}));
       else if(it.type==='decision'&&eid)out.push(await regCreate('decisions','D','DEC',{...base,deadline:it.due||'',status:'pending',leadership:!!it.leadership}));
       else if(['risk','blocker'].includes(it.type)&&eid)out.push(await regCreate('risks','R','RSK',{...base,type:it.type==='blocker'?'blocker':'risk',impact:it.impact||'medium',priority:it.priority||'medium',status:'open',identified:u.date||todayStr(),target:it.due||''}));

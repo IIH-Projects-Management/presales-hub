@@ -46,7 +46,7 @@ function renderTabs(){
   if(role!=='client'&&canOps()){
     const items=[mnItem(L('Dashboard','لوحة المتابعة'),L('Health, overview and what needs attention','الحالة والنظرة العامة وما يحتاج إلى اهتمام'),"go('eng','dash')"),
       mnItem(L('All engagements','كل الارتباطات'),L('Every client engagement, with health and stage','كل ارتباطات العملاء مع الحالة والمرحلة'),"ACF='';go('eng','engs')"),
-      mnItem(L('Actions & commitments','الإجراءات والالتزامات'),L('Who owes what, and by when','من عليه ماذا ومتى'),"go('eng','actions')"),
+      mnItem(L('Actions','الإجراءات'),L('Who owes what, and by when','من عليه ماذا ومتى'),"go('eng','actions')"),
       mnItem(L('Client requirements','متطلبات العميل'),L('What each client asked for','ما طلبه كل عميل'),"go('eng','reqs')"),
       mnItem(L('Decisions, risks & blockers','القرارات والمخاطر والعوائق'),L('Open risks, blockers and decisions needed','المخاطر والعوائق المفتوحة والقرارات المطلوبة'),"go('eng','risks')"),
       mnItem(L('Submit an update','إرسال تحديث'),L('Minutes, a note or a voice note for a client','محضر أو ملاحظة أو ملاحظة صوتية لعميل'),"updForm()"),

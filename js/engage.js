@@ -144,7 +144,7 @@ function accHealth(a){const es=accEngs(a.id).filter(isActive);if(!es.length)retu
 
 /* ---------------- shell ---------------- */
 /* v5.4.0: Engagements has its own header tab and a page heading of its own */
-function engHead(){return `<div class="page-hd" style="margin-bottom:6px"><div><h1>${L('Engagements','الارتباطات')}</h1><p class="muted">${L('Every client engagement: health, actions and commitments, requirements, decisions, risks and blockers.','كل ارتباطات العملاء: الحالة والإجراءات والالتزامات والمتطلبات والقرارات والمخاطر والعوائق.')}</p></div></div>`}
+function engHead(){return `<div class="page-hd" style="margin-bottom:6px"><div><h1>${L('Engagements','الارتباطات')}</h1><p class="muted">${L('Every client engagement: health, actions, requirements, decisions, risks and blockers.','كل ارتباطات العملاء: الحالة والإجراءات والمتطلبات والقرارات والمخاطر والعوائق.')}</p></div></div>`}
 function vEng(){
   if(!['leadership','csuite','lead','pm','presales','viewer'].includes(realRole))return `<div class="card empty">🔒 ${L('No access','لا يوجد وصول')}</div>`;
   const cat=cur.cat==='overview'?'':cur.cat;
@@ -153,16 +153,16 @@ function vEng(){
   if(engState==='connecting')return `<div class="skel"></div><div class="skel"></div><div class="skel short"></div>`;
   if(engState==='error')return `<div class="note-warn">${L('Could not load client engagements. If the new database rules were not published yet, ask Leadership to publish them.','تعذّر تحميل ارتباطات العملاء. إذا لم تُنشر قواعد قاعدة البيانات الجديدة بعد، اطلب من القيادة نشرها.')}</div>`;
   /* v5.2.0: five tabs. Accounts moved to Clients → Client accounts; actions + commitments and decisions + risks merged */
-  const items=[['dash','▦',L('Dashboard','لوحة المتابعة')],['engs','◎',L('Engagements','الارتباطات')],['actions','✓',L('Actions & commitments','الإجراءات والالتزامات')],['reqs','📋',L('Client requirements','متطلبات العميل')],['risks','⚠',L('Decisions, risks & blockers','القرارات والمخاطر والعوائق')]];
+  const items=[['dash','▦',L('Dashboard','لوحة المتابعة')],['engs','◎',L('Engagements','الارتباطات')],['actions','✓',L('Actions','الإجراءات')],['reqs','📋',L('Client requirements','متطلبات العميل')],['risks','⚠',L('Decisions, risks & blockers','القرارات والمخاطر والعوائق')]];
   /* v5.1.0: Engagement stages moved to Settings → Administration (admin only) */
   /* v5.2.0: Audit trail moved to Administration (admins only) */
   const on=k=>sub===k||(sub==='eng'&&k==='engs')||(sub==='commit'&&k==='actions')||(sub==='decs'&&k==='risks');
   const nav=`<div class="subnav">${items.map(([k,i,t])=>`<button class="${on(k)?'on':''}" onclick="go('eng','${k}')">${i} ${t}</button>`).join('')}</div>${isViewer()?`<div class="note-info small">${L('Read-only access: you can view everything here but not change it.','وصول للقراءة فقط: يمكنك الاطلاع على كل شيء دون تعديل.')}</div>`:''}`;
-  const V={dash:engDash,accounts:engAccounts,acct:()=>accountView(cat),engs:engList,eng:()=>engagementView(cat),actions:()=>engSeg([['actions',L('Actions','الإجراءات')],['commit',L('Commitments','الالتزامات')]],'actions')+engActionsView(cat),commit:()=>engSeg([['actions',L('Actions','الإجراءات')],['commit',L('Commitments','الالتزامات')]],'commit')+commitView(),reqs:reqView,decs:()=>engSeg([['risks',L('Risks & blockers','المخاطر والعوائق')],['decs',L('Decisions','القرارات')]],'decs')+decView(cat),risks:()=>engSeg([['risks',L('Risks & blockers','المخاطر والعوائق')],['decs',L('Decisions','القرارات')]],'risks')+engRisksView(cat),stages:()=>{setTimeout(()=>isAdmin()?go('astages'):go('eng','dash'),0);return ''},audit:()=>{setTimeout(()=>isAdmin()?go('aaudit'):go('eng','dash'),0);return ''}}[sub]||engDash;
+  const V={dash:engDash,accounts:engAccounts,acct:()=>accountView(cat),engs:engList,eng:()=>engagementView(cat),actions:()=>engActionsView(cat),commit:()=>engActionsView(cat), /* v5.6.1: commitments are ordinary actions; old 'commit' links open Actions */reqs:reqView,decs:()=>engSeg([['risks',L('Risks & blockers','المخاطر والعوائق')],['decs',L('Decisions','القرارات')]],'decs')+decView(cat),risks:()=>engSeg([['risks',L('Risks & blockers','المخاطر والعوائق')],['decs',L('Decisions','القرارات')]],'risks')+engRisksView(cat),stages:()=>{setTimeout(()=>isAdmin()?go('astages'):go('eng','dash'),0);return ''},audit:()=>{setTimeout(()=>isAdmin()?go('aaudit'):go('eng','dash'),0);return ''}}[sub]||engDash;
   return (['accounts','acct','eng'].includes(sub)?(sub==='eng'&&isViewer()?`<div class="note-info small">${L('Read-only access','وصول للعرض فقط')}</div>`:''):(sub==='engs'?'':engHead())+nav)+V();
 }
 const btnIf=(c,h)=>c?h:'';
-const ctaBar=()=>isOps()?`<div class="qa-bar"><button class="btn" onclick="activityForm()">＋ ${L('Add activity','إضافة نشاط')}</button><button class="btn" onclick="actionForm()">＋ ${L('Create action','إنشاء إجراء')}</button><button class="btn" onclick="riskForm()">＋ ${L('Register risk','تسجيل خطر')}</button><button class="btn" onclick="decisionForm()">＋ ${L('Record decision','تسجيل قرار')}</button><button class="btn" onclick="activityForm(null,null,true)">📅 ${L('Schedule follow-up','جدولة متابعة')}</button><button class="btn primary" onclick="engForm()">＋ ${L('New engagement','ارتباط جديد')}</button></div>`:'';
+const ctaBar=()=>isOps()?`<div class="qa-bar"><button class="btn bh" onclick="activityForm()">${bHint('＋ '+L('Add activity','إضافة نشاط'),HINT_ACTIVITY_S())}</button><button class="btn bh" onclick="actionForm()">${bHint('＋ '+L('Create action','إنشاء إجراء'),HINT_ACTION_S())}</button><button class="btn" onclick="riskForm()">＋ ${L('Register risk','تسجيل خطر')}</button><button class="btn" onclick="decisionForm()">＋ ${L('Record decision','تسجيل قرار')}</button><button class="btn" onclick="activityForm(null,null,true)">📅 ${L('Schedule follow-up','جدولة متابعة')}</button><button class="btn primary" onclick="engForm()">＋ ${L('New engagement','ارتباط جديد')}</button></div>`:'';
 
 /* ---------------- dashboard (operational) ---------------- */
 function engDash(){
@@ -171,7 +171,8 @@ function engDash(){
   const od=ACTIONS.filter(isOverdue),wk=ACTIONS.filter(dueWeek),pc=ACTIONS.filter(a=>a.status==='pendclient'),pi=ACTIONS.filter(a=>openA(a)&&['notstarted','inprogress','pendinternal'].includes(a.status)&&a.team!=='client'),pv=ACTIONS.filter(a=>a.status==='pendvendor');
   const up=[];es.forEach(e=>(e.activities||[]).forEach(a=>{if(a.status==='planned'&&a.d>=todayStr()&&a.d<=dAdd(14))up.push({...a,eid:e.id,org:accName(e.accountId)||e.org,en:e.name})}));up.sort((a,b)=>(a.d+(a.time||'')).localeCompare(b.d+(b.time||'')));
   const decL=DECS.filter(d=>d.status==='pending'&&d.leadership);
-  const k=(t,v,c,go_)=>`<button class="card kpi-c kbtn" style="border-top:4px solid ${c}" onclick="${go_}"><span class="muted small">${t}</span><b>${v}</b></button>`;
+  /* v5.6.1: the key figures fill the page (the Engagement overview table moved out; the full list is in All engagements) */
+  const k=(t,v,c,go_,sub)=>`<button class="card kpi-c kbtn kbig" style="--kc:${c};border-top:4px solid ${c}" onclick="${go_}"><span class="kb-t">${t}</span><b>${v}</b>${sub?`<span class="kb-s">${sub}</span>`:''}<span class="kb-go" aria-hidden="true">${L('Open list','افتح القائمة')} ${lang==='ar'?'←':'→'}</span></button>`;
   const crit=RISKS.filter(r=>openR(r)&&(r.impact==='critical'||(r.type==='blocker'&&r.impact==='high')||(r.type==='blocker'&&riskOverdue(r))));
   const mine=od.filter(a=>a.ownerUid===ME.id);
   const lst=(arr,f,empty)=>arr.length?arr.slice(0,8).map(f).join('')+(arr.length>8?`<div class="small muted">+${arr.length-8}</div>`:''):`<div class="small muted">✓ ${empty||L('None','لا يوجد')}</div>`;
@@ -179,19 +180,18 @@ function engDash(){
   const rRow=r=>`<div class="fu-row" onclick="riskForm('${r.id}')">${badge(PRIO,r.impact)}<b>${esc(r.clientName||'')}</b><span class="small">— ${esc(r.title)}</span><span style="flex:1"></span><span class="small muted">${lbl(PARTIES,r.party)}</span></div>`;
   return `<div class="page-hd"><div><h1>${L('Presales engagement dashboard','لوحة متابعة ارتباطات ما قبل البيع')}</h1><p class="muted">${L('Every number is counted from stored records; click one to open the list behind it.','كل رقم محسوب من السجلات المحفوظة؛ اضغط عليه لفتح القائمة.')}</p></div></div>
   ${ctaBar()}
-  <div class="grid g5" style="margin-bottom:12px">
-   ${k(L('Active accounts','الحسابات النشطة'),new Set(active.map(e=>e.accountId)).size,'#223266',"ACF='';go('eng','engs')")}
-   ${k(L('Active engagements','الارتباطات النشطة'),active.length,'#DA1A5D',"ACF='';go('eng','engs')")}
-   ${k(L('On track','في المسار'),cnt('ontrack'),HEALTH.ontrack[2],"ACF='ontrack';go('eng','engs')")}
-   ${k(L('At risk','معرّض للخطر'),cnt('atrisk'),HEALTH.atrisk[2],"ACF='atrisk';go('eng','engs')")}
-   ${k(L('Blocked','متوقف'),cnt('blocked'),HEALTH.blocked[2],"ACF='blocked';go('eng','engs')")}</div>
-  <div class="grid g5" style="margin-bottom:16px">
-   ${k(L('Overdue actions','إجراءات متأخرة'),od.length,'#C0392B',"go('eng','actions','overdue')")}
-   ${k(L('Due this week','مستحقة هذا الأسبوع'),wk.length,'#E0A13A',"go('eng','actions','week')")}
-   ${k(L('Pending client responses','ردود العميل المعلّقة'),pc.length,'#D9468F',"go('eng','actions','pendclient')")}
-   ${k(L('Pending internal / vendor','معلّقة داخلياً / لدى المورّد'),`${pi.length} / ${pv.length}`,'#223266',"go('eng','actions','pendinternal')")}
-   ${k(L('Decisions for leadership','قرارات للقيادة'),decL.length,'#8A2A6B',"go('eng','decs','leadership')")}</div>
-  <div class="card" style="padding:0;overflow:auto;margin-bottom:16px"><h3 class="h3s" style="padding:14px 16px 0">${L('Engagement overview','نظرة عامة على الارتباطات')}</h3>${engTable(active.sort((a,b)=>['blocked','atrisk','hold','ontrack','done'].indexOf(hs[a.id].s)-['blocked','atrisk','hold','ontrack','done'].indexOf(hs[b.id].s)),hs)}</div>`;
+  <div class="grid g5 kbig-g" style="margin-bottom:14px">
+   ${k(L('Active accounts','الحسابات النشطة'),new Set(active.map(e=>e.accountId)).size,'#223266',"ACF='';go('eng','engs')",L('Clients with live engagements','عملاء لديهم ارتباطات قائمة'))}
+   ${k(L('Active engagements','الارتباطات النشطة'),active.length,'#DA1A5D',"ACF='';go('eng','engs')",L('Not closed or cancelled','غير مغلقة أو ملغاة'))}
+   ${k(L('On track','في المسار'),cnt('ontrack'),HEALTH.ontrack[2],"ACF='ontrack';go('eng','engs')",L('Healthy, no blockers','سليمة وبلا عوائق'))}
+   ${k(L('At risk','معرّض للخطر'),cnt('atrisk'),HEALTH.atrisk[2],"ACF='atrisk';go('eng','engs')",L('Overdue items or risks to watch','بنود متأخرة أو مخاطر للمتابعة'))}
+   ${k(L('Blocked','متوقف'),cnt('blocked'),HEALTH.blocked[2],"ACF='blocked';go('eng','engs')",L('Stopped by a blocker','متوقفة بسبب عائق'))}</div>
+  <div class="grid g5 kbig-g" style="margin-bottom:16px">
+   ${k(L('Overdue actions','إجراءات متأخرة'),od.length,'#C0392B',"go('eng','actions','overdue')",L('Past their due date','تجاوزت تاريخ الاستحقاق'))}
+   ${k(L('Due this week','مستحقة هذا الأسبوع'),wk.length,'#E0A13A',"go('eng','actions','week')",L('Due in the next 7 days','مستحقة خلال 7 أيام'))}
+   ${k(L('Pending client responses','ردود العميل المعلّقة'),pc.length,'#D9468F',"go('eng','actions','pendclient')",L('Waiting on the client','بانتظار العميل'))}
+   ${k(L('Pending internal / vendor','معلّقة داخلياً / لدى المورّد'),`${pi.length} / ${pv.length}`,'#223266',"go('eng','actions','pendinternal')",L('Waiting on our team / a vendor','بانتظار فريقنا / المورّد'))}
+   ${k(L('Decisions for leadership','قرارات للقيادة'),decL.length,'#8A2A6B',"go('eng','decs','leadership')",L('Waiting for a Leadership decision','بانتظار قرار القيادة'))}</div>`;
 }
 function engTable(list,hs){
   if(!list.length)return `<div class="small muted" style="padding:0 16px 16px">${L('No engagements yet.','لا توجد ارتباطات بعد.')}</div>`;
@@ -258,13 +258,13 @@ function engCards(es){return es.length?`<div class="grid g2">${es.map(e=>{const 
   <div class="small">${L('Next milestone','المعلم القادم')}: ${e.nextMilestone&&e.nextMilestone.title?`${esc(e.nextMilestone.title)} · ${esc(e.nextMilestone.date||'')}`:'—'}</div><div class="small">${L('Next action','الإجراء التالي')}: ${na?`${esc(na.title)} · ${esc(na.ownerName||'')} · ${esc(na.due||'')}`:'—'}</div>
   ${rr?`<div class="small" style="margin-top:6px">${L('Requirements readiness','جاهزية المتطلبات')}: <b>${rr.pct}%</b> <div class="bar"><i style="width:${rr.pct}%"></i></div></div>`:''}</div>`}).join('')}</div>`:`<div class="empty">${L('No engagements yet.','لا توجد ارتباطات بعد.')}</div>`}
 function accOverview(a,es,acts){
-  const ids=es.map(e=>e.id),up=acts.filter(x=>x.status==='planned'&&x.d>=todayStr()).sort((x,y)=>x.d.localeCompare(y.d)),cm=ACTIONS.filter(x=>ids.includes(x.engagementId||x.clientId)&&x.commitment&&openA(x)),rs=RISKS.filter(r=>ids.includes(r.engagementId||r.clientId)&&openR(r)),ds=DECS.filter(d=>ids.includes(d.engagementId)&&d.status==='pending');
+  const ids=es.map(e=>e.id),up=acts.filter(x=>x.status==='planned'&&x.d>=todayStr()).sort((x,y)=>x.d.localeCompare(y.d)),cm=ACTIONS.filter(x=>ids.includes(x.engagementId||x.clientId)&&openA(x)).sort((a,b)=>String(a.due||'9').localeCompare(String(b.due||'9'))),rs=RISKS.filter(r=>ids.includes(r.engagementId||r.clientId)&&openR(r)),ds=DECS.filter(d=>ids.includes(d.engagementId)&&d.status==='pending');
   const box=(t,arr,f)=>`<div class="card"><h3 class="h3s">${t} (${arr.length})</h3>${arr.length?arr.slice(0,6).map(f).join(''):`<div class="small muted">✓ ${L('None','لا يوجد')}</div>`}</div>`;
   return `${typeof profileView==='function'?profileView(a.profile):''}<div class="grid g2" style="margin-bottom:14px"><div class="card"><h3 class="h3s">${L('Strategic notes','ملاحظات استراتيجية')}</h3><p style="white-space:pre-wrap;margin:0">${esc(a.strategicNotes||'—')}</p>
    <div class="small" style="margin-top:10px"><b>${L('Products discussed','المنتجات قيد النقاش')}:</b> ${[...new Set(es.flatMap(e=>e.products||[]))].map(pName).map(esc).join(', ')||'—'}</div></div>
    <div class="card"><h3 class="h3s">${L('Active engagements','الارتباطات النشطة')}</h3>${es.filter(isActive).map(e=>`<div class="fu-row" onclick="go('eng','eng','${e.id}')">${healthPill(engHealth(e))}<b>${esc(e.name||e.code)}</b><span style="flex:1"></span>${stageBadge(curStage(e))}</div>`).join('')||`<div class="small muted">—</div>`}</div></div>
   <div class="grid g2">${box('📅 '+L('Upcoming client activities','أنشطة العميل القادمة'),up,x=>`<div class="fu-row" onclick="go('eng','eng','${x.eid}~activities')"><span class="small muted" style="min-width:82px">${esc(x.d)}</span><b>${esc(x.title)}</b><span class="small muted">— ${esc(x.en||'')}</span></div>`)}
-   ${box('🤝 '+L('Outstanding commitments','الالتزامات المعلّقة'),cm,x=>`<div class="fu-row" onclick="actionView('${x.id}')"><span class="small ${isOverdue(x)?'late':'muted'}" style="min-width:82px">${esc(x.due||'')}</span><span class="small">${esc(x.title)}</span></div>`)}
+   ${box('✓ '+L('Open actions','الإجراءات المفتوحة'),cm,x=>`<div class="fu-row" onclick="actionView('${x.id}')"><span class="small ${isOverdue(x)?'late':'muted'}" style="min-width:82px">${esc(x.due||'')}</span><span class="small">${esc(x.title)}</span></div>`)}
    ${box('⚠ '+L('Open risks and blockers','المخاطر والعوائق المفتوحة'),rs,r=>`<div class="fu-row" onclick="riskForm('${r.id}')">${badge(PRIO,r.impact)}<span class="small">${esc(r.title)}</span></div>`)}
    ${box('⚖ '+L('Pending decisions','القرارات المعلّقة'),ds,d=>`<div class="fu-row" onclick="decisionForm('${d.id}')"><span class="small">${esc(d.title)}</span><span style="flex:1"></span><span class="small muted">${esc(d.deadline||'')}</span></div>`)}</div>`;
 }
@@ -303,7 +303,7 @@ function engagementView(arg){
   const h=engHealth(e),a=accOf(e),ed=canEditRec(e),oa=engActions(e.id),rs=engRisks(e.id),rq=engReqs(e.id),dc=engDecs(e.id);
   const lead=(typeof LEADS!=='undefined'&&['leadership','lead'].includes(realRole))?LEADS.find(l=>l.id===(e.leadId||e.id)||'E'+l.id===e.id):null;
   const tabs=[['overview',L('Overview','نظرة عامة')],['activities',L('Activities','الأنشطة')+` <span class="n">${(e.activities||[]).length}</span>`],['actions',L('Actions','الإجراءات')+` <span class="n">${oa.filter(openA).length}</span>`],['reqs',L('Requirements','المتطلبات')+` <span class="n">${rq.length}</span>`],['decs',L('Decisions','القرارات')+` <span class="n">${dc.filter(d=>d.status==='pending').length}</span>`],['risks',L('Risks','المخاطر')+` <span class="n">${rs.filter(openR).length}</span>`],['docs',L('Documents','المستندات')+` <span class="n">${(e.documents||[]).length}</span>`],['timeline',L('Timeline','الخط الزمني')]];
-  const body={overview:engOverview,activities:engActivities,actions:x=>`${btnIf(isOps(),`<div style="margin-bottom:12px"><button class="btn primary" onclick="actionForm(null,{engagementId:'${x.id}'})">＋ ${L('New action','إجراء جديد')}</button></div>`)}${actionsTable(engActions(x.id).sort(sortActions),true)}`,reqs:x=>reqTable(engReqs(x.id),x.id),decs:x=>decTable(engDecs(x.id),x.id),risks:x=>`${btnIf(isOps(),`<div style="margin-bottom:12px"><button class="btn primary" onclick="riskForm(null,'${x.id}')">＋ ${L('Risk / issue / blocker / dependency','خطر / مشكلة / عائق / اعتمادية')}</button></div>`)}${risksTable(engRisks(x.id),true)}`,docs:docsView,timeline:engTimeline}[tab]||engOverview;
+  const body={overview:engOverview,activities:engActivities,actions:x=>`${btnIf(isOps(),`<div style="margin-bottom:12px"><button class="btn primary bh" onclick="actionForm(null,{engagementId:'${x.id}'})">${bHint('＋ '+L('New action','إجراء جديد'),HINT_ACTION_S())}</button></div>`)}${actionsTable(engActions(x.id).sort(sortActions),true)}`,reqs:x=>reqTable(engReqs(x.id),x.id),decs:x=>decTable(engDecs(x.id),x.id),risks:x=>`${btnIf(isOps(),`<div style="margin-bottom:12px"><button class="btn primary" onclick="riskForm(null,'${x.id}')">＋ ${L('Risk / issue / blocker / dependency','خطر / مشكلة / عائق / اعتمادية')}</button></div>`)}${risksTable(engRisks(x.id),true)}`,docs:docsView,timeline:engTimeline}[tab]||engOverview;
   const G=ENG_GROUPS,grp=Object.keys(G).find(g=>G[g].includes(tab))||'overview',tn=Object.fromEntries(tabs);
   const gName={overview:L('Overview','نظرة عامة'),work:L('Actions & requirements','الإجراءات والمتطلبات'),risks:L('Risks & decisions','المخاطر والقرارات'),activity:L('Activity','النشاط'),docs:L('Documents','المستندات')};
   const gCnt=g=>{const n={work:oa.filter(openA).length+rq.length,risks:rs.filter(openR).length+dc.filter(d=>d.status==='pending').length,docs:(e.documents||[]).length,activity:(e.activities||[]).length}[g];return n?` <span class="n">${n}</span>`:''};
@@ -335,7 +335,7 @@ function stageBar(e,ed){
    <p class="small muted" style="margin:8px 0 0">${L('Exit criteria are guidance: tick each one when it is met or mark it not applicable. You can move to any stage directly, forward or back, by clicking it; the move is recorded in the stage history.','معايير الخروج للإرشاد: حدّد كل معيار عند تحققه أو اعتبره غير منطبق. يمكنك الانتقال إلى أي مرحلة مباشرة، للأمام أو للخلف، بالنقر عليها؛ ويُسجَّل النقل في سجل المراحل.')}</p></div>`;
 }
 function engOverview(e){
-  const oa=engActions(e.id).filter(openA),ld=lastDone(e),np=nextPlanned(e),rr=reqReadiness(e.id),na=nextAction(e.id),cm=oa.filter(a=>a.commitment);
+  const oa=engActions(e.id).filter(openA),ld=lastDone(e),np=nextPlanned(e),rr=reqReadiness(e.id),na=nextAction(e.id),cm=oa.filter(isOverdue);
   const box=(t,arr,f)=>`<div class="card"><h3 class="h3s">${t} (${arr.length})</h3>${arr.length?arr.slice(0,8).map(f).join(''):`<div class="small muted">✓ ${L('None','لا يوجد')}</div>`}</div>`;
   const aRow=a=>`<div class="fu-row" onclick="actionView('${a.id}')">${badge(A_STATUS,a.status)}<span class="small">${esc(a.title)}</span><span style="flex:1"></span><span class="small ${isOverdue(a)?'late':'muted'}">${esc(a.due||'')}</span></div>`;
   return `<div class="grid g2" style="margin-bottom:14px">
@@ -347,5 +347,5 @@ function engOverview(e){
     <div class="small" style="margin-top:6px"><b>${L('Next action','الإجراء التالي')}:</b> ${na?`<a href="javascript:actionView('${na.id}')">${esc(na.title)}</a> · ${esc(na.ownerName||'—')} · <span class="${isOverdue(na)?'late':''}">${esc(na.due||'')}</span>`:`<span class="late">${L('None set','غير محدد')}</span>`}</div>
     <div class="small" style="margin-top:6px"><b>${L('Last engagement','آخر تواصل')}:</b> ${ld?`${esc(ld.d)} — ${esc(ld.title)}`:'—'} · <b>${L('Next activity','النشاط القادم')}:</b> ${np?`${esc(np.d)} — ${esc(np.title)}`:'—'}</div>
     ${rr?`<div class="small" style="margin-top:8px"><b>${L('Requirements readiness','جاهزية المتطلبات')}:</b> ${rr.ready}/${rr.total} (${rr.pct}%)${rr.clarify?` · <span class="late">${rr.clarify} ${L('need clarification','تتطلب إيضاحاً')}</span>`:''}<div class="bar"><i style="width:${rr.pct}%"></i></div></div>`:''}</div></div>
-  <div class="grid g2">${box('📥 '+L('Client requests we owe','طلبات العميل المستحقة علينا'),oa.filter(a=>a.source==='client'),aRow)}${box('🤝 '+L('Commitments to the client','الالتزامات تجاه العميل'),cm,aRow)}${box('⏳ '+L('Waiting on the client','بانتظار العميل'),oa.filter(a=>a.status==='pendclient'),aRow)}${box('⚠ '+L('Key risks and blockers','أهم المخاطر والعوائق'),engRisks(e.id).filter(openR).sort((a,b)=>PRIO.findIndex(p=>p[0]===b.impact)-PRIO.findIndex(p=>p[0]===a.impact)),r=>`<div class="fu-row" onclick="riskForm('${r.id}')">${badge(PRIO,r.impact)}<span class="small"><b>${lbl(R_TYPES,r.type)}</b> — ${esc(r.title)}</span></div>`)}</div>`;
+  <div class="grid g2">${box('📥 '+L('Client requests we owe','طلبات العميل المستحقة علينا'),oa.filter(a=>a.source==='client'),aRow)}${box('⏰ '+L('Overdue actions','الإجراءات المتأخرة'),cm,aRow)}${box('⏳ '+L('Waiting on the client','بانتظار العميل'),oa.filter(a=>a.status==='pendclient'),aRow)}${box('⚠ '+L('Key risks and blockers','أهم المخاطر والعوائق'),engRisks(e.id).filter(openR).sort((a,b)=>PRIO.findIndex(p=>p[0]===b.impact)-PRIO.findIndex(p=>p[0]===a.impact)),r=>`<div class="fu-row" onclick="riskForm('${r.id}')">${badge(PRIO,r.impact)}<span class="small"><b>${lbl(R_TYPES,r.type)}</b> — ${esc(r.title)}</span></div>`)}</div>`;
 }
