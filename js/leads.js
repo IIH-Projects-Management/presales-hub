@@ -22,7 +22,7 @@ const leadProb=l=>['won','lost'].includes(l.stage)?STAGE_PROB[l.stage]:(l.prob!=
 const sar=n=>(n>=1e6?(n/1e6).toFixed(n>=1e7?0:1)+'M':n>=1e3?Math.round(n/1e3)+'K':String(Math.round(n)))+' '+L('SAR','ر.س');
 const stageProgress=id=>id==='lost'?0:Math.round((STAGES.findIndex(s=>s.id===id)+1)/8*100);
 
-let leadView='board'; /* v5.2.0: pipeline board by default */
+let leadView='board'; /* v5.2.0: pipeline board by default; v5.6.0: the board is the only view (the list was removed; cards carry products and next step) */
 let LEADS=[], dbState='connecting', dbWritable=null, leadDraft=null, leadTab='overview', leadFilter={q:'',stage:'',product:''};
 const todayStr=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 const canEditLeads=()=>['leadership','lead'].includes(role)&&dbWritable!==false&&dbState!=='error';
@@ -70,22 +70,10 @@ function vLeads(){
   <div class="page-hd"><div><h1>${L('Leads','الفرص')}</h1><p class="muted">${L('Every client we have started talking to: progress, products, contacts, delivery timeline and scope document.','كل العملاء الذين بدأنا التواصل معهم: التقدم والمنتجات وجهات الاتصال والجدول الزمني ووثيقة النطاق.')}</p></div>
    ${canEditLeads()?`<button class="btn green" onclick="addLead()">＋ ${L('New lead','فرصة جديدة')}</button>`:''}</div>
   ${clientsTabs('leads')}<div class="grid g4 kpi-slim" style="margin-bottom:12px">${[[L('Open leads','الفرص المفتوحة'),openL.length,L('of','من')+' '+LEADS.length+' '+L('leads','فرصة')],[L('Open pipeline','قيمة الفرص المفتوحة'),openL.length&&openL.every(l=>!leadHasVal(l))?L('Not set','غير محددة'):sar(pipe),(()=>{const n=openL.filter(l=>!leadHasVal(l)).length;return n?`<span class="late">⚠ ${L(`${n} open lead${n>1?'s have':' has'} no value yet`,`${n} من الفرص المفتوحة بلا قيمة بعد`)}</span>`:L('total deal value','إجمالي قيمة الصفقات')})()],[L('Weighted forecast','التوقع المرجّح'),openL.length&&openL.every(l=>!leadHasVal(l))?L('Not set','غير محددة'):sar(wtd),L('value × win probability','القيمة × احتمالية الفوز')],[L('Won','تم الفوز'),sar(wonV),wonL.length+' '+L('deals','صفقة')]].map(([a,b,c])=>`<div class="card kpi-c"><span class="muted small">${a}</span><b>${b}</b><span class="small muted">${c}</span></div>`).join('')}</div>
-  ${leadView==='board'?'':followUps()+(closed.length?outcomeSummary(closed):'')}
-  ${leadView==='board'?'':`<div class="pipe">${STAGES.map(s=>{const n=LEADS.filter(l=>l.stage===s.id).length;return `<button class="pipe-s ${f.stage===s.id?'on':''}" style="--c:${s.c}" onclick="leadFilter.stage=leadFilter.stage==='${s.id}'?'':'${s.id}';render()"><b>${n}</b><span>${stageName(s.id)}</span></button>`}).join('')}</div>`}
   <div class="filters cfbar"><input class="txt" aria-label="${L('Search','بحث')}" placeholder="${L('Search client, contact or owner…','ابحث عن عميل أو جهة اتصال أو مسؤول…')}" value="${esc(f.q)}" oninput="leadFilter.q=this.value;clearTimeout(window._lf);window._lf=setTimeout(()=>{render();const i=document.querySelector('.cfbar input');i.focus();i.setSelectionRange(i.value.length,i.value.length)},250)">
    <select class="txt" aria-label="${L('Product','المنتج')}" onchange="leadFilter.product=this.value;render()"><option value="">${L('All products','كل المنتجات')}</option>${PRODUCTS.map(p=>`<option value="${p.id}" ${f.product===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select>
    ${f.stage||f.product||f.q?`<button class="btn" onclick="leadFilter={q:'',stage:'',product:''};render()">${L('Clear filters','مسح التصفية')}</button>`:''}</div>
-  <div class="seg" role="group" aria-label="${L('View','العرض')}"><button class="${leadView==='board'?'on':''}" onclick="leadView='board';render()">▦ ${L('Board','لوحة')}</button><button class="${leadView==='list'?'on':''}" onclick="leadView='list';render()">☰ ${L('List','قائمة')}</button></div>
-  ${leadView==='board'?pipelineBoard(list)+followUps()+(closed.length?outcomeSummary(closed):''):list.length?`<div class="card" style="padding:0;overflow:auto"><table class="leads"><thead><tr><th>${L('Client','العميل')}</th><th>${L('Stage','المرحلة')}</th><th>${L('Products','المنتجات')}</th><th>${L('Main contact','جهة الاتصال الرئيسية')}</th><th>${L('Value','القيمة')}</th><th>${L('Next step','الخطوة التالية')}</th><th>${L('Owner','المسؤول')}</th></tr></thead><tbody>
-  ${list.map(l=>{const c=lc(l).find(x=>x.primary)||lc(l)[0];return `<tr onclick="go('lead','${l.id}')">
-   <td><b class="lk">${esc(l.org||L('(no name)','(بدون اسم)'))}</b><div class="small muted">${esc([l.dept,l.city].filter(Boolean).join(' · '))}</div></td>
-   <td><span class="spill" style="--c:${stg(l.stage).c}">${stageName(l.stage)}</span> ${salesPill(l)}<div class="meter" style="margin-top:6px;width:110px"><i style="width:${stageProgress(l.stage)}%;background:${stg(l.stage).c}"></i></div></td>
-   <td>${(l.products||[]).map(id=>{const p=PRODUCTS.find(x=>x.id===id);return p?`<span class="pchip" style="--c:${p.color}">${esc(p.short)}</span>`:''}).join('')||'<span class="muted small">—</span>'}</td>
-   <td>${c?`<b>${esc(c.name)}</b><div class="small muted">${esc(c.position||'')}</div>`:'<span class="muted small">—</span>'}</td>
-   <td>${leadHasVal(l)?`<b>${sar(leadVal(l))}</b><div class="small muted">${leadProb(l)}% ${l.closeDate?'· '+esc(l.closeDate):''}</div>`:'<span class="muted small">—</span>'}</td>
-   ${(()=>{const n=withNext(l);return `<td>${esc(n.nextStep||'—')}${n.nextSrc?` <span class="small muted" title="${L('From the action tracker','من متتبع الإجراءات')}">✓${n.nextMore?' +'+n.nextMore:''}</span>`:''}${n.nextDate?`<div class="small ${n.nextDate<todayStr()&&!['won','lost'].includes(l.stage)?'late':'muted'}">${esc(n.nextDate)}</div>`:''}</td>`})()}
-   <td class="small">${esc(l.owner||'—')}</td></tr>`}).join('')}</tbody></table></div>`
-  :`<div class="empty">${LEADS.length?L('No leads match these filters.','لا توجد فرص تطابق التصفية.'):L('No leads yet.','لا توجد فرص بعد.')+(canEditLeads()?` <a href="javascript:addLead()">${L('Add the first lead','أضف أول فرصة')}</a>`:'')}</div>`}`;
+  ${pipelineBoard(list)+followUps()+(closed.length?outcomeSummary(closed):'')}`
 }
 function followUps(){const today=todayStr(), wk=new Date(Date.now()+7*864e5).toISOString().slice(0,10),UN='__none';
   const owners=[...new Set(LEADS.map(ownerCanon).filter(Boolean))].sort(), me=leadFilter.owner||'';

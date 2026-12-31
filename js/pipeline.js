@@ -38,19 +38,39 @@ function boardCard(l,col){const c=lc(l).find(x=>x.primary)||lc(l)[0],closed=['wo
   return `<button type="button" class="bcard t-${lv}" onclick="go('lead','${l.id}')"><span class="bc-top"><b class="bc-n">${esc(l.org||L('(no name)','(بدون اسم)'))}</b>${tBadge(lv,closed?(l.stage==='won'?L('Won','فوز'):L('Lost','خسارة')):(d==null?'—':d+L('d',' ي')))}</span>
    ${closed?`<span class="bc-m">${l.stage==='won'?L('Won','فوز'):L('Lost','خسارة')}${val?' · '+val:''}${l.stage==='lost'&&l.outcome&&l.outcome.reason?' · '+esc((r=>r?L(r[1],r[2]):l.outcome.reason)(LOSS_REASONS.find(x=>x[0]===l.outcome.reason))):''}</span>`
    :`${c?`<span class="bc-m">${L('Contact','جهة الاتصال')}: ${esc(c.name)}</span>`:''}<span class="bc-m">${L('Owner','المسؤول')}: ${esc(l.owner||'—')}${val?' · '+val+' '+L('est.','تقديري'):''}</span>
+   ${(l.products||[]).length?`<span class="bc-p">${(l.products||[]).map(id=>{const p=PRODUCTS.find(x=>x.id===id);return p?`<span class="pchip" style="--c:${p.color}">${esc(p.short||p.name)}</span>`:''}).join('')}</span>`:''}
+   ${(n=>n.nextStep?`<span class="bc-m bc-nx">${L('Next','التالي')}: ${esc(String(n.nextStep).replace(/[*#_>\[\]]/g,'').slice(0,90))}${String(n.nextStep).length>90?'…':''}${n.nextDate?` · ${esc(n.nextDate)}`:''}</span>`:'')(typeof withNext==='function'?withNext(l):l)}
    ${['discovery','demo','scope'].includes(l.stage)&&typeof discCount==='function'?`<span class="bc-m">${L('Discovery checklist','قائمة الاستكشاف')} ${discCount(l)}/${DISC_ITEMS.length}</span>`:''}
    <span class="bc-d">${multi?esc(stageName(l.stage))+' · ':''}<b>${d==null?'—':d+L('d in stage',' يوم في المرحلة')}</b></span>`}</button>`}
 function accCard(a){const np=a.notPromoted,d=accDays(a),lv=np?'grey':tLevel('account',d),cs=(a.stakeholders||[]).slice(0,2).map(s=>s.name).filter(Boolean);
   return `<button type="button" class="bcard t-${lv}" onclick="go('eng','acct','${a.id}')"><span class="bc-top"><b class="bc-n">${esc(a.name)}</b>${tBadge(lv,np?L('Closed','مغلق'):(d==null?'—':d+L('d',' ي')))}</span>
    ${np?`<span class="bc-m">${L('Not promoted','لم يُرقَّ')} · ${esc(npName(np.reason))}</span>`:`<span class="bc-d"><b>${d==null?'—':d+L('d in pipeline',' يوم في المسار')}</b></span>${cs.length?`<span class="bc-m">${L('Contacts','جهات الاتصال')}: ${esc(cs.join(', '))}</span>`:''}`}</button>`}
 function pipelineBoard(list){
-  const accs=(typeof ACC!=='undefined'&&typeof canReadOps==='function'&&canReadOps())?Object.values(ACC).filter(a=>!accPromoted(a)):null;
-  const cols=BOARD_COLS.filter(c=>c.id!=='acc'||accs);
+  /* v5.6.0: client accounts not yet promoted stay on the Client accounts tab; the Leads board starts at Leads */
+  const accs=null,cols=BOARD_COLS.filter(c=>c.id!=='acc');
   return `${tLegend()}<div class="board" style="--cols:${cols.length}">${cols.map(c=>{
     const items=c.id==='acc'?accs.sort((a,b)=>(accDays(b)||0)-(accDays(a)||0)).map(accCard):list.filter(l=>c.st.includes(l.stage)).sort((a,b)=>(leadDays(b)||0)-(leadDays(a)||0)).map(l=>boardCard(l,c));
     const lvs=c.id==='acc'?accs.map(a=>a.notPromoted?'grey':tLevel('account',accDays(a))):list.filter(l=>c.st.includes(l.stage)).map(l=>['won','lost'].includes(l.stage)?'grey':tLevel(l.stage,leadDays(l))),cnt=k=>lvs.filter(x=>x===k).length;
-    return `<section class="bcol"><header><h3>${L(c.t[0],c.t[1])} <span class="n">${items.length}</span></h3><p>${L(c.s[0],c.s[1])}</p><small>${c.key?tRange(c.key):L('Timer stops at close','يتوقف المؤقت عند الإغلاق')}</small>${c.key&&lvs.length?`<div class="bsplit" aria-hidden="true"><i style="flex:${cnt('green')};background:#4CB57E"></i><i style="flex:${cnt('orange')};background:#F0A23B"></i><i style="flex:${cnt('red')};background:#E2574C"></i></div>`:''}</header>
+    return `<section class="bcol"><header><button type="button" class="bcol-h" onclick="bcolInfo('${c.id}')" aria-label="${L('What this column means','ماذا يعني هذا العمود')}: ${L(c.t[0],c.t[1])}"><h3>${L(c.t[0],c.t[1])} <span class="n">${items.length}</span><span class="bcol-i" aria-hidden="true">i</span></h3><p>${L(c.s[0],c.s[1])}</p></button><small>${c.key?tRange(c.key):L('Timer stops at close','يتوقف المؤقت عند الإغلاق')}</small>${c.key&&lvs.length?`<div class="bsplit" aria-hidden="true"><i style="flex:${cnt('green')};background:#4CB57E"></i><i style="flex:${cnt('orange')};background:#F0A23B"></i><i style="flex:${cnt('red')};background:#E2574C"></i></div>`:''}</header>
      <div class="bcol-b">${items.join('')||`<p class="small muted" style="text-align:center;margin:14px 0">${L('Nothing here','لا شيء هنا')}</p>`}</div></section>`}).join('')}</div>`}
+
+/* v5.6.0: click a column heading to see what it means: its stages, who owns them, what is needed to move on and the timer */
+const BCOL_INFO={
+ lead:['A new lead is captured and qualified: who the client is, what they need, and whether we go ahead.','تُسجَّل الفرصة الجديدة وتؤهَّل: من هو العميل، وما الذي يحتاجه، وهل نكمل.'],
+ disc:['We confirm the fit: understand the client, show each product in its own demo, and agree the scope and vision.','نتحقق من الملاءمة: نفهم العميل، ونعرض كل منتج في عرض خاص، ونتفق على النطاق والرؤية.'],
+ prop:['The proposal is submitted and the terms are negotiated until the client decides.','يُقدَّم العرض ويُتفاوض على الشروط حتى يقرر العميل.'],
+ won:['The outcome is recorded. Won leads hand over to the project manager on the engagement; lost leads keep the reason so we learn from it.','تُسجَّل النتيجة. الفرص الفائزة تُسلَّم لمدير المشروع في الارتباط؛ والفرص الخاسرة تحتفظ بالسبب لنتعلم منه.']};
+function bcolInfo(id){const c=BOARD_COLS.find(x=>x.id===id);if(!c)return;const P=typeof PLAYBOOK!=='undefined'?PLAYBOOK:{};const com=typeof canLeadsRead==='function'&&canLeadsRead();
+  const n=LEADS.filter(l=>(c.st||[]).includes(l.stage)).length;
+  const body=(c.st||[]).map(st=>{const p=P[st]||{},req=(p.req||[]).filter(x=>!x.com||com);
+    return `<div class="bci-s"><h4><span class="spill" style="--c:${stg(st).c}">${esc(stageName(st))}</span>${p.own?`<small>${L('Owner','المسؤول')}: ${L(p.own[0],p.own[1])}</small>`:''}</h4>
+     ${p.info?`<p>${L(p.info[0],p.info[1])}</p>`:''}
+     ${req.length&&!['won','lost'].includes(st)?`<div class="small"><b>${L('Needed to move on','المطلوب للانتقال')}</b><ul>${req.map(x=>`<li>${L(x.en,x.ar)}</li>`).join('')}</ul></div>`:''}
+     ${typeof timers==='function'&&timers()[st]?`<div class="small muted">${L('Timer','المؤقت')}: ${tRange(st)}</div>`:''}</div>`}).join('');
+  $('#mt').textContent=L(c.t[0],c.t[1]);
+  $('#mb').innerHTML=`<p>${L(BCOL_INFO[id][0],BCOL_INFO[id][1])}</p><p class="small muted">${L(`${n} lead${n===1?'':'s'} in this column now.`,`${n} من الفرص في هذا العمود الآن.`)} ${L('Open a lead to see its full playbook for its stage.','افتح أي فرصة لترى دليل مرحلتها كاملاً.')}</p>${body}
+   <div class="row-actions"><button class="btn primary" onclick="closeModal()">${L('Got it','تم')}</button></div>`;
+  $('#modal').classList.add('show')}
 
 /* ---- Client accounts not yet promoted to a lead ---- */
 function accPromoteList(){const all=Object.values(ACC).filter(a=>!accPromoted(a));

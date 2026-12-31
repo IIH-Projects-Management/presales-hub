@@ -699,6 +699,17 @@ button.pb-t:hover{border-color:#8A96D6;background:#F9F9FC}.pb-lib{cursor:default
 @media (hover:none){.xh>.xh-wm{animation:xhWm 1.6s ease-in-out .6s 2}}
 @keyframes xhWm{50%{opacity:.3;filter:drop-shadow(0 0 22px rgba(56,189,248,.6))}}
 @media (prefers-reduced-motion:reduce){.xh>.xh-wm{transition:none;animation:none}.xh:hover>.xh-wm{transform:translateY(-50%)}}
+/* v5.6.0 Leads board: column headings open an explanation; cards carry products and next step */
+.bcol-h{all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;border-radius:10px;padding:2px 4px;margin:-2px -4px;min-height:44px}
+.bcol-h:hover,.bcol-h:focus-visible{background:rgba(34,50,102,.06);outline:2px solid transparent}
+.bcol-h:focus-visible{box-shadow:0 0 0 2px #DA1A5D}
+.bcol-h h3{gap:8px}.bcol-h h3 .n{margin-inline-start:auto}
+.bcol-i{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1.5px solid currentColor;font:700 12px/1 Georgia,serif;font-style:italic;opacity:.55;flex:none}
+.bcol-h:hover .bcol-i{opacity:1;color:#DA1A5D}
+.bc-p{display:flex;flex-wrap:wrap;gap:2px;margin:2px -2px 0}.bc-p .pchip{margin:0;font-size:11px}
+.bc-nx{display:block;color:#5A6472}
+.bci-s{border-top:1px solid var(--line);padding:10px 0}.bci-s h4{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 6px;font-size:14px}.bci-s h4 small{font-weight:400;color:var(--muted)}
+.bci-s p{margin:0 0 6px}.bci-s ul{margin:4px 0 6px;padding-inline-start:20px}
 /* v5.4.0 header: Portal settings is a gear beside the avatar; the gear and avatar always stay on the top line */
 .gearbox{display:flex;align-items:stretch;flex:0 0 auto}
 .gearbox .mt.gear-b{width:44px;padding:0;justify-content:center;color:#CACEE0}
@@ -791,32 +802,32 @@ button.pb-t:hover{border-color:#8A96D6;background:#F9F9FC}.pb-lib{cursor:default
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="js/firebase-config.js?v=5.5.3" charset="utf-8"></script>
-<script src="js/catalog.js?v=5.5.3" charset="utf-8"></script>
-<script src="js/docgen.js?v=5.5.3" charset="utf-8"></script>
-<script src="js/leads.js?v=5.5.3" charset="utf-8"></script>
-<script src="js/opps.js?v=5.5.3" charset="utf-8"></script>
-<script src="js/discovery.js?v=5.5.3" charset="utf-8"></script>
-<script src="js/leadership.js?v=5.5.3" charset="utf-8"></script>
-<script src="js/engage.js?v=5.5.3" charset="utf-8"></script>
-<script src="js/ids.js?v=5.5.3" charset="utf-8"></script>
-<script src="js/engage-reg.js?v=5.5.3" charset="utf-8"></script>
-<script src="js/engage-mig.js?v=5.5.3" charset="utf-8"></script>
-<script src="js/prodedit.js?v=5.5.3" charset="utf-8"></script>
-<script src="js/help.js?v=5.5.3" charset="utf-8"></script>
-<script src="js/guide.js?v=5.5.3" charset="utf-8"></script>
-<script src="js/admin.js?v=5.5.3" charset="utf-8"></script>
-<script src="js/pipeline.js?v=5.5.3" charset="utf-8"></script>
-<script src="js/record.js?v=5.5.3" charset="utf-8"></script>
-<script src="js/journey.js?v=5.5.3" charset="utf-8"></script>
-<script src="js/playbook.js?v=5.5.3" charset="utf-8"></script>
-<script src="js/kscore.js?v=5.5.3" charset="utf-8"></script>
-<script src="js/partners.js?v=5.5.3" charset="utf-8"></script>
-<script src="js/contacts.js?v=5.5.3" charset="utf-8"></script>
-<script src="js/updates.js?v=5.5.3" charset="utf-8"></script>
-<script src="js/app.js?v=5.5.3" charset="utf-8"></script>
-<script src="js/home.js?v=5.5.3" charset="utf-8"></script>
-<script src="js/richtext.js?v=5.5.3" charset="utf-8"></script>
-<script src="js/boot.js?v=5.5.3" charset="utf-8"></script>
+<script src="js/firebase-config.js?v=5.6.0" charset="utf-8"></script>
+<script src="js/catalog.js?v=5.6.0" charset="utf-8"></script>
+<script src="js/docgen.js?v=5.6.0" charset="utf-8"></script>
+<script src="js/leads.js?v=5.6.0" charset="utf-8"></script>
+<script src="js/opps.js?v=5.6.0" charset="utf-8"></script>
+<script src="js/discovery.js?v=5.6.0" charset="utf-8"></script>
+<script src="js/leadership.js?v=5.6.0" charset="utf-8"></script>
+<script src="js/engage.js?v=5.6.0" charset="utf-8"></script>
+<script src="js/ids.js?v=5.6.0" charset="utf-8"></script>
+<script src="js/engage-reg.js?v=5.6.0" charset="utf-8"></script>
+<script src="js/engage-mig.js?v=5.6.0" charset="utf-8"></script>
+<script src="js/prodedit.js?v=5.6.0" charset="utf-8"></script>
+<script src="js/help.js?v=5.6.0" charset="utf-8"></script>
+<script src="js/guide.js?v=5.6.0" charset="utf-8"></script>
+<script src="js/admin.js?v=5.6.0" charset="utf-8"></script>
+<script src="js/pipeline.js?v=5.6.0" charset="utf-8"></script>
+<script src="js/record.js?v=5.6.0" charset="utf-8"></script>
+<script src="js/journey.js?v=5.6.0" charset="utf-8"></script>
+<script src="js/playbook.js?v=5.6.0" charset="utf-8"></script>
+<script src="js/kscore.js?v=5.6.0" charset="utf-8"></script>
+<script src="js/partners.js?v=5.6.0" charset="utf-8"></script>
+<script src="js/contacts.js?v=5.6.0" charset="utf-8"></script>
+<script src="js/updates.js?v=5.6.0" charset="utf-8"></script>
+<script src="js/app.js?v=5.6.0" charset="utf-8"></script>
+<script src="js/home.js?v=5.6.0" charset="utf-8"></script>
+<script src="js/richtext.js?v=5.6.0" charset="utf-8"></script>
+<script src="js/boot.js?v=5.6.0" charset="utf-8"></script>
 </body>
 </html>
