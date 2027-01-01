@@ -47,7 +47,7 @@ function journeyBar(e,l,ed){
   return `${path}<div class="card pathkey">${keyTxt}<p><b>${L('Guidance for this stage','إرشاد لهذه المرحلة')}:</b> ${guide}</p><div class="pk-act">${nx?`<button class="btn primary" onclick="stageForm('${e.id}','${J_ENG[nx[0]]}',[])">${L('Move to','انقل إلى')} ${esc(jName(nx[0]))} →</button>`:''}</div></div>
    ${pos==='lost'?'':playbook(pbSel('E'+e.id,pos),{l,e,cur:pos,onLead:false,ed,com:canLeadsRead()&&!!l})}
    ${pos==='negotiation'&&!negOnCrit(e)?negCard(e,ed):''}
-   <details class="dsteps"><summary>${L('Delivery steps and exit criteria','خطوات التنفيذ ومعايير الخروج')} · <b>${esc(L(stageOf(curStage(e)).en,stageOf(curStage(e)).ar))}</b> <span class="muted">(${L('shown in the journey as','تظهر في الرحلة باسم')} ${esc(jName(ENG_J[curStage(e)]||'new'))})</span></summary>${stepper}</details>${card}`;
+   ${card}`; /* v5.6.2: the separate "Delivery steps and exit criteria" bar is removed; the journey path above shows the position, and the card keeps the exit criteria and the move button */
 }
 /* the lead stage is copied to its engagement so the delivery team sees the journey without seeing any prices */
 async function journeyMirror(l){try{const e=engOfLead(l);if(!e||e.salesStage===l.stage||typeof isOps!=='function'||!isOps())return;const x=clone(e);x.salesStage=l.stage;await saveEng(x)}catch(err){console.warn('journey mirror',err)}}

@@ -727,6 +727,19 @@ button.pb-t:hover{border-color:#8A96D6;background:#F9F9FC}.pb-lib{cursor:default
 @media(max-width:1100px){.kbtn.kbig{min-height:150px}.kbtn.kbig b{font-size:36px}}
 @media(max-width:700px){.kbtn.kbig{min-height:0}.kbtn.kbig b{font-size:30px}}
 @media(prefers-reduced-motion:reduce){.kbtn.kbig{transition:none}.kbtn.kbig:hover{transform:none}}
+/* v5.6.2 Platform guide: user guide with numbered, annotated screens */
+.ugw{display:flex;flex-direction:column;gap:16px;margin-top:6px}
+.ugs{padding:18px}.ugs-h{display:flex;gap:12px;align-items:center;margin-bottom:12px}.ugs-h h3{margin:0;font-size:18px}
+.ugs-n{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#DA1A5D;color:#fff;font-weight:700}
+.ugs-b{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:18px;align-items:start}
+.ugs-b .h-fig{margin:0}.ugs-b .h-fig img{width:100%;border-radius:10px;border:1px solid var(--line);cursor:zoom-in}
+.ugs-b p{margin:0 0 10px}
+.ugs-m{margin:0;padding:0;list-style:none;counter-reset:ugm}.ugs-m li{counter-increment:ugm;position:relative;padding-inline-start:34px;margin-bottom:9px;line-height:1.45}
+.ugs-m li::before{content:counter(ugm);position:absolute;inset-inline-start:0;top:0;width:24px;height:24px;border-radius:50%;background:#DA1A5D;color:#fff;font:700 13px/24px Poppins,sans-serif;text-align:center}
+@media(max-width:900px){.ugs-b{grid-template-columns:1fr}}
+.ugcta{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:14px;width:100%;margin-top:12px;padding:14px 18px;cursor:pointer;border-inline-start:4px solid #DA1A5D;min-height:44px}
+.ugcta:hover,.ugcta:focus-visible{box-shadow:0 8px 22px -14px rgba(218,26,93,.6)}.ugcta:focus-visible{outline:2px solid #DA1A5D}
+.ugcta>span:nth-child(2){display:flex;flex-direction:column;gap:2px;flex:1}.ugcta-i{font-size:26px}.ugcta-go{font-size:20px;color:#DA1A5D}
 /* v5.4.0 header: Portal settings is a gear beside the avatar; the gear and avatar always stay on the top line */
 .gearbox{display:flex;align-items:stretch;flex:0 0 auto}
 .gearbox .mt.gear-b{width:44px;padding:0;justify-content:center;color:#CACEE0}
@@ -791,6 +804,31 @@ button.pb-t:hover{border-color:#8A96D6;background:#F9F9FC}.pb-lib{cursor:default
 @media (hover:none),(pointer:coarse){.ccard .cplace{min-height:44px}#modal .hd .x{min-width:44px;min-height:44px}.upc .savebar .btn,#modal .savebar .btn{min-height:44px}}
 .cplace{font:inherit;font-size:12.5px;border:1px solid #E3E5EE;background:#F7F8FB;color:#223266;border-radius:999px;padding:5px 10px;min-height:32px;cursor:pointer}.cplace:hover{background:#FBE4EC;border-color:#F0A7C1}
 .cplace i{font-style:normal;color:#6B7090;margin-inline-end:3px}
+
+/* v5.7.0 engagement page: history + contact card */
+.eng2{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start;margin-top:14px}
+.eng2-r{display:flex;flex-direction:column;gap:14px;position:sticky;top:76px}
+.ec-contact{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--soft)}
+.hist-hd{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;margin-bottom:12px}
+.hist-add{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start}
+.hist-more{position:relative}.hist-more summary{list-style:none;cursor:pointer;min-height:44px}.hist-more summary::-webkit-details-marker{display:none}
+.hist-menu{position:absolute;inset-inline-end:0;top:calc(100% + 4px);z-index:20;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(20,32,74,.14);padding:6px;min-width:230px;display:flex;flex-direction:column}
+.hist-menu button{all:unset;cursor:pointer;padding:10px 12px;border-radius:8px;font-size:14px;min-height:24px}.hist-menu button:hover,.hist-menu button:focus-visible{background:var(--soft)}
+.hist-f{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:6px}
+.hist-f>button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-size:13px;cursor:pointer;min-height:40px}
+.hist-f>button.on{background:var(--ink,#14204A);color:#fff;border-color:transparent}.hist-f .n{opacity:.7;font-size:12px;margin-inline-start:2px}
+.hlist{display:flex;flex-direction:column}
+.hi{border-bottom:1px solid #F0F2F5}.hi summary{display:grid;grid-template-columns:104px 30px minmax(0,1fr) auto 18px;gap:10px;align-items:center;padding:12px 4px;cursor:pointer;list-style:none;min-height:44px}
+.hi summary::-webkit-details-marker{display:none}.hi summary:hover{background:#FAFAFC}.hi summary:focus-visible{outline:2px solid var(--violet);outline-offset:-2px;border-radius:8px}
+.hi-d{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}.hi-d small{display:block;font-size:11px}
+.hi-ic{width:30px;height:30px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:14px}
+.hi-t b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hi-t small{color:var(--muted);font-size:12px}
+.hi-ch{color:var(--muted);transition:transform .15s}.hi[open] .hi-ch{transform:rotate(180deg)}.hi[open] summary{background:#FAFAFC}.hi[open] .hi-t b{white-space:normal}
+.hi-body{padding:4px 12px 16px calc(104px + 30px + 24px)}[dir=rtl] .hi-body{padding:4px calc(104px + 30px + 24px) 16px 12px}
+.rk-blk{display:block}.rk-blk>span{display:block;margin-bottom:4px}.rk-blk p{margin:0 0 4px}
+.hi-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+@media(max-width:1100px){.eng2{grid-template-columns:1fr}.eng2-r{position:static;order:-1;display:grid;grid-template-columns:1fr 1fr}}
+@media(max-width:700px){.eng2-r{grid-template-columns:1fr}.hi summary{grid-template-columns:30px minmax(0,1fr) 18px}.hi-d{grid-column:2;grid-row:2;font-size:12px}.hi-d small{display:inline;margin-inline-start:6px}.hi-ic{grid-row:1/3}.hi-b{grid-column:2;grid-row:3}.hi-ch{grid-column:3;grid-row:1}.hi-body,[dir=rtl] .hi-body{padding:4px 8px 14px 8px}.hist-f input{max-width:none!important;flex:1 1 100%}}
 </style>
 </head>
 <body>
@@ -819,32 +857,32 @@ button.pb-t:hover{border-color:#8A96D6;background:#F9F9FC}.pb-lib{cursor:default
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="js/firebase-config.js?v=5.6.1" charset="utf-8"></script>
-<script src="js/catalog.js?v=5.6.1" charset="utf-8"></script>
-<script src="js/docgen.js?v=5.6.1" charset="utf-8"></script>
-<script src="js/leads.js?v=5.6.1" charset="utf-8"></script>
-<script src="js/opps.js?v=5.6.1" charset="utf-8"></script>
-<script src="js/discovery.js?v=5.6.1" charset="utf-8"></script>
-<script src="js/leadership.js?v=5.6.1" charset="utf-8"></script>
-<script src="js/engage.js?v=5.6.1" charset="utf-8"></script>
-<script src="js/ids.js?v=5.6.1" charset="utf-8"></script>
-<script src="js/engage-reg.js?v=5.6.1" charset="utf-8"></script>
-<script src="js/engage-mig.js?v=5.6.1" charset="utf-8"></script>
-<script src="js/prodedit.js?v=5.6.1" charset="utf-8"></script>
-<script src="js/help.js?v=5.6.1" charset="utf-8"></script>
-<script src="js/guide.js?v=5.6.1" charset="utf-8"></script>
-<script src="js/admin.js?v=5.6.1" charset="utf-8"></script>
-<script src="js/pipeline.js?v=5.6.1" charset="utf-8"></script>
-<script src="js/record.js?v=5.6.1" charset="utf-8"></script>
-<script src="js/journey.js?v=5.6.1" charset="utf-8"></script>
-<script src="js/playbook.js?v=5.6.1" charset="utf-8"></script>
-<script src="js/kscore.js?v=5.6.1" charset="utf-8"></script>
-<script src="js/partners.js?v=5.6.1" charset="utf-8"></script>
-<script src="js/contacts.js?v=5.6.1" charset="utf-8"></script>
-<script src="js/updates.js?v=5.6.1" charset="utf-8"></script>
-<script src="js/app.js?v=5.6.1" charset="utf-8"></script>
-<script src="js/home.js?v=5.6.1" charset="utf-8"></script>
-<script src="js/richtext.js?v=5.6.1" charset="utf-8"></script>
-<script src="js/boot.js?v=5.6.1" charset="utf-8"></script>
+<script src="js/firebase-config.js?v=5.7.0" charset="utf-8"></script>
+<script src="js/catalog.js?v=5.7.0" charset="utf-8"></script>
+<script src="js/docgen.js?v=5.7.0" charset="utf-8"></script>
+<script src="js/leads.js?v=5.7.0" charset="utf-8"></script>
+<script src="js/opps.js?v=5.7.0" charset="utf-8"></script>
+<script src="js/discovery.js?v=5.7.0" charset="utf-8"></script>
+<script src="js/leadership.js?v=5.7.0" charset="utf-8"></script>
+<script src="js/engage.js?v=5.7.0" charset="utf-8"></script>
+<script src="js/ids.js?v=5.7.0" charset="utf-8"></script>
+<script src="js/engage-reg.js?v=5.7.0" charset="utf-8"></script>
+<script src="js/engage-mig.js?v=5.7.0" charset="utf-8"></script>
+<script src="js/prodedit.js?v=5.7.0" charset="utf-8"></script>
+<script src="js/help.js?v=5.7.0" charset="utf-8"></script>
+<script src="js/guide.js?v=5.7.0" charset="utf-8"></script>
+<script src="js/admin.js?v=5.7.0" charset="utf-8"></script>
+<script src="js/pipeline.js?v=5.7.0" charset="utf-8"></script>
+<script src="js/record.js?v=5.7.0" charset="utf-8"></script>
+<script src="js/journey.js?v=5.7.0" charset="utf-8"></script>
+<script src="js/playbook.js?v=5.7.0" charset="utf-8"></script>
+<script src="js/kscore.js?v=5.7.0" charset="utf-8"></script>
+<script src="js/partners.js?v=5.7.0" charset="utf-8"></script>
+<script src="js/contacts.js?v=5.7.0" charset="utf-8"></script>
+<script src="js/updates.js?v=5.7.0" charset="utf-8"></script>
+<script src="js/app.js?v=5.7.0" charset="utf-8"></script>
+<script src="js/home.js?v=5.7.0" charset="utf-8"></script>
+<script src="js/richtext.js?v=5.7.0" charset="utf-8"></script>
+<script src="js/boot.js?v=5.7.0" charset="utf-8"></script>
 </body>
 </html>
